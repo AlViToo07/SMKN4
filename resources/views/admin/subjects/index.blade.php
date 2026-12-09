@@ -3,68 +3,103 @@
 @section('title', 'Mata Pelajaran')
 
 @section('content')
-<div class="mb-6">
-    <h1 class="text-2xl font-bold text-slate-900">Mata Pelajaran</h1>
-    <p class="text-sm text-slate-500">Mapel umum memiliki <code>program_id = NULL</code> dengan keunikan dijaga kolom generated <code>program_key</code>.</p>
-</div>
+@include('admin.partials.nav')
 
-<div class="bg-white border border-slate-200 rounded-xl p-5 mb-6">
-    <h2 class="font-semibold text-slate-900 mb-3">Tambah Mata Pelajaran</h2>
-    <form method="POST" action="{{ route('admin.subjects.store') }}" class="grid grid-cols-1 sm:grid-cols-5 gap-3 text-sm">
+<x-page-header
+    title="Master Mata Pelajaran"
+    subtitle="Kelola daftar mata pelajaran umum (semua jurusan) maupun kejuruan per tingkat." />
+
+<x-card title="Tambah Mata Pelajaran" class="mb-6">
+    <form method="POST" action="{{ route('admin.subjects.store') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
         @csrf
-        <input type="text" name="name" placeholder="Nama Mapel *" required class="sm:col-span-2 rounded-lg border border-slate-300 px-3 py-2">
-        <select name="program_id" class="rounded-lg border border-slate-300 px-3 py-2">
-            <option value="">-- Mapel Umum (Semua Program) --</option>
-            @foreach ($programs as $p)
-                <option value="{{ $p->id }}">{{ $p->code }} — {{ $p->name }}</option>
-            @endforeach
-        </select>
-        <select name="group_type" required class="rounded-lg border border-slate-300 px-3 py-2">
-            @foreach ($groupTypes as $gt)
-                <option value="{{ $gt }}">{{ ucfirst($gt) }}</option>
-            @endforeach
-        </select>
-        <div class="flex gap-2">
-            <select name="grade" required class="w-24 rounded-lg border border-slate-300 px-3 py-2">
-                <option value="10">10</option>
-                <option value="11">11</option>
-                <option value="12">12</option>
-            </select>
-            <button type="submit" class="flex-1 px-4 py-2 rounded-lg bg-indigo-600 text-white font-semibold cursor-pointer">Simpan</button>
+        <div class="lg:col-span-2">
+            <x-field label="Nama Mata Pelajaran" name="name" :required="true">
+                <x-input id="sub-name" name="name" placeholder="Contoh: Pemrograman Web" required />
+            </x-field>
+        </div>
+
+        <x-field label="Program Keahlian" name="program_id">
+            <x-select id="sub-prog" name="program_id">
+                <option value="">-- Mapel Umum (Semua Program) --</option>
+                @foreach ($programs as $p)
+                    <option value="{{ $p->id }}">{{ $p->code }} — {{ $p->name }}</option>
+                @endforeach
+            </x-select>
+        </x-field>
+
+        <x-field label="Kelompok" name="group_type" :required="true">
+            <x-select id="sub-group" name="group_type" required>
+                @foreach ($groupTypes as $gt)
+                    <option value="{{ $gt }}">{{ ucfirst($gt) }}</option>
+                @endforeach
+            </x-select>
+        </x-field>
+
+        <x-field label="Tingkat" name="grade" :required="true">
+            <x-select id="sub-grade" name="grade" required>
+                <option value="10">Tingkat 10</option>
+                <option value="11">Tingkat 11</option>
+                <option value="12">Tingkat 12</option>
+            </x-select>
+        </x-field>
+
+        <div>
+            <x-button type="submit" variant="primary" icon="plus" class="w-full">Simpan Mapel</x-button>
         </div>
     </form>
-</div>
+</x-card>
 
-<div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
-    <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-slate-200 text-sm">
-            <thead class="bg-slate-50 text-xs uppercase text-slate-600">
-                <tr>
-                    <th class="px-4 py-3 text-left">Nama Mapel</th>
-                    <th class="px-4 py-3 text-left">Program</th>
-                    <th class="px-4 py-3 text-left">Kelompok</th>
-                    <th class="px-4 py-3 text-left">Tingkat</th>
-                    <th class="px-4 py-3 text-right">Aksi</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-                @foreach ($subjects as $sub)
-                    <tr>
-                        <td class="px-4 py-2.5 font-semibold text-slate-900">{{ $sub->name }}</td>
-                        <td class="px-4 py-2.5">{{ $sub->program ? $sub->program->code : 'Umum' }}</td>
-                        <td class="px-4 py-2.5 text-xs uppercase">{{ $sub->group_type }}</td>
-                        <td class="px-4 py-2.5">{{ $sub->grade }}</td>
-                        <td class="px-4 py-2.5 text-right">
-                            <form method="POST" action="{{ route('admin.subjects.destroy', $sub) }}" class="inline">
-                                @csrf @method('DELETE')
-                                <button type="submit" class="text-xs text-rose-600 hover:underline cursor-pointer">Hapus</button>
-                            </form>
-                        </td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
-</div>
-<div class="mt-4">{{ $subjects->links() }}</div>
+<x-table caption="Daftar mata pelajaran">
+    <thead class="bg-n-50 text-xs font-semibold uppercase tracking-wide text-n-600">
+        <tr>
+            <th scope="col" class="px-5 py-3">Nama Mata Pelajaran</th>
+            <th scope="col" class="px-5 py-3">Program</th>
+            <th scope="col" class="px-5 py-3">Kelompok</th>
+            <th scope="col" class="px-5 py-3">Tingkat</th>
+            <th scope="col" class="px-5 py-3 text-right">Aksi</th>
+        </tr>
+    </thead>
+    <tbody class="divide-y divide-n-200">
+        @forelse ($subjects as $sub)
+            <tr class="hover:bg-n-50/70 transition-colors">
+                <td class="px-5 py-3.5 font-semibold text-n-900">{{ $sub->name }}</td>
+                <td class="px-5 py-3.5">
+                    @if ($sub->program)
+                        <x-status-badge tone="brand">{{ $sub->program->code }}</x-status-badge>
+                    @else
+                        <x-status-badge tone="neutral">Umum</x-status-badge>
+                    @endif
+                </td>
+                <td class="px-5 py-3.5 text-xs uppercase font-medium text-n-600">{{ $sub->group_type }}</td>
+                <td class="px-5 py-3.5 text-n-700 num-tabular">Kelas {{ $sub->grade }}</td>
+                <td class="px-5 py-3.5 text-right">
+                    <button type="button"
+                        onclick="openConfirmModal({
+                            formId: 'del-sub-{{ $sub->id }}',
+                            title: 'Nonaktifkan Mata Pelajaran',
+                            summary: '{{ $sub->name }} (Kelas {{ $sub->grade }})',
+                            message: 'Mata pelajaran akan dinonaktifkan (soft delete) tanpa mengubah riwayat jurnal terdahulu.',
+                            submitLabel: 'Ya, Nonaktifkan',
+                            variant: 'danger',
+                            showNote: false
+                        })"
+                        class="min-h-9 px-3 py-1.5 rounded-lg text-xs font-semibold text-danger-700 hover:bg-danger-50 cursor-pointer">
+                        Hapus
+                    </button>
+                    <form id="del-sub-{{ $sub->id }}" method="POST" action="{{ route('admin.subjects.destroy', $sub) }}" class="hidden">
+                        @csrf @method('DELETE')
+                    </form>
+                </td>
+            </tr>
+        @empty
+            <tr>
+                <td colspan="5">
+                    <x-empty-state icon="book" title="Belum ada mata pelajaran" />
+                </td>
+            </tr>
+        @endforelse
+    </tbody>
+</x-table>
+
+<x-pagination :paginator="$subjects" />
 @endsection

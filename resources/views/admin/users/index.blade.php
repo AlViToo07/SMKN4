@@ -1,80 +1,137 @@
 @extends('layouts.app')
 
-@section('title', 'Akun & Peran Pengguna')
+@section('title', 'Manajemen Akun & Peran')
 
 @section('content')
-<div class="mb-6">
-    <h1 class="text-2xl font-bold text-slate-900">Manajemen Akun &amp; Peran</h1>
-    <p class="text-sm text-slate-500">Peran <code>admin</code> dan <code>waka_kepsek</code> ditetapkan manual. Peran <code>guru</code> dan <code>wali_kelas</code> dikelola otomatis.</p>
-</div>
+@include('admin.partials.nav')
 
-<div class="bg-white border border-slate-200 rounded-xl p-5 mb-6">
-    <h2 class="font-semibold text-slate-900 mb-3">Buat Akun Baru</h2>
-    <form method="POST" action="{{ route('admin.users.store') }}" class="grid grid-cols-1 sm:grid-cols-5 gap-3 text-sm">
+<x-page-header
+    title="Manajemen Akun &amp; Peran Pengguna"
+    subtitle="Peran admin, waka_kurikulum, dan kepsek ditetapkan secara manual. Peran guru disinkronkan otomatis saat akun terhubung ke profil guru aktif." />
+
+<x-card title="Buat Akun Pengguna Baru" class="mb-6">
+    <form method="POST" action="{{ route('admin.users.store') }}" class="space-y-4">
         @csrf
-        <input type="text" name="name" placeholder="Nama *" required class="rounded-lg border border-slate-300 px-3 py-2">
-        <input type="email" name="email" placeholder="Email *" required class="rounded-lg border border-slate-300 px-3 py-2">
-        <input type="password" name="password" placeholder="Password *" required class="rounded-lg border border-slate-300 px-3 py-2">
-        <select name="teacher_id" class="rounded-lg border border-slate-300 px-3 py-2">
-            <option value="">-- Hubungkan Guru (Opsional) --</option>
-            @foreach ($unlinkedTeachers as $t)
-                <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->employee_no }})</option>
-            @endforeach
-        </select>
-        <div class="flex items-center justify-between gap-2">
-            <div class="flex gap-2 text-xs">
-                <label class="inline-flex items-center gap-1"><input type="checkbox" name="manual_roles[]" value="admin"> Admin</label>
-                <label class="inline-flex items-center gap-1"><input type="checkbox" name="manual_roles[]" value="waka_kepsek"> Waka</label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <x-field label="Nama Lengkap" name="name" :required="true">
+                <x-input id="u-name" name="name" placeholder="Nama lengkap pengguna" required />
+            </x-field>
+
+            <x-field label="Email Login" name="email" :required="true">
+                <x-input id="u-email" type="email" name="email" placeholder="nama@smkn4.sch.id" required />
+            </x-field>
+
+            <x-field label="Kata Sandi Awal" name="password" :required="true">
+                <x-input id="u-pass" type="password" name="password" placeholder="Minimal 6 karakter" required />
+            </x-field>
+
+            <x-field label="Hubungkan Profil Guru" name="teacher_id" :optional="true">
+                <x-select id="u-teacher" name="teacher_id">
+                    <option value="">-- Tanpa Profil Guru --</option>
+                    @foreach ($unlinkedTeachers as $t)
+                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->employee_no }})</option>
+                    @endforeach
+                </x-select>
+            </x-field>
+        </div>
+
+        <div class="pt-3 border-t border-n-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-4 text-xs font-medium text-n-800">
+                <span class="font-semibold text-n-600">Peran Manual:</span>
+                <label class="inline-flex items-center gap-2 min-h-9 cursor-pointer">
+                    <input type="checkbox" name="manual_roles[]" value="admin" class="size-4 rounded border-n-400 text-brand-700">
+                    <span>Admin</span>
+                </label>
+                <label class="inline-flex items-center gap-2 min-h-9 cursor-pointer">
+                    <input type="checkbox" name="manual_roles[]" value="waka_kurikulum" class="size-4 rounded border-n-400 text-brand-700">
+                    <span>Waka Kurikulum</span>
+                </label>
+                <label class="inline-flex items-center gap-2 min-h-9 cursor-pointer">
+                    <input type="checkbox" name="manual_roles[]" value="kepsek" class="size-4 rounded border-n-400 text-brand-700">
+                    <span>Kepala Sekolah</span>
+                </label>
             </div>
-            <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white font-semibold cursor-pointer">Buat</button>
+
+            <x-button type="submit" variant="primary" icon="plus">Buat Akun</x-button>
         </div>
     </form>
-</div>
+</x-card>
 
-<div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
-    <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-slate-200 text-sm">
-            <thead class="bg-slate-50 text-xs uppercase text-slate-600">
-                <tr>
-                    <th class="px-4 py-3 text-left">Nama / Email</th>
-                    <th class="px-4 py-3 text-left">Profil Guru</th>
-                    <th class="px-4 py-3 text-left">Peran Saat Ini</th>
-                    <th class="px-4 py-3 text-left">Login Terakhir</th>
-                    <th class="px-4 py-3 text-right">Ubah Peran Manual &amp; Status</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-                @foreach ($users as $u)
-                    <tr>
-                        <td class="px-4 py-3">
-                            <div class="font-semibold text-slate-900">{{ $u->name }}</div>
-                            <div class="text-xs text-slate-500">{{ $u->email }}</div>
-                        </td>
-                        <td class="px-4 py-3 text-xs">{{ $u->teacher?->name ?? '—' }}</td>
-                        <td class="px-4 py-3">
-                            <div class="flex flex-wrap gap-1">
-                                @foreach ($u->getRoleNames() as $role)
-                                    <span class="px-2 py-0.5 rounded text-xs font-semibold bg-indigo-50 text-indigo-700">{{ $role }}</span>
-                                @endforeach
-                            </div>
-                        </td>
-                        <td class="px-4 py-3 text-xs text-slate-500">{{ $u->last_login_at?->format('d M Y H:i') ?? 'Belum pernah' }}</td>
-                        <td class="px-4 py-3 text-right">
-                            <form method="POST" action="{{ route('admin.users.update', $u) }}" class="inline-flex flex-wrap items-center gap-2 text-xs">
-                                @csrf @method('PUT')
-                                <input type="hidden" name="name" value="{{ $u->name }}">
-                                <input type="hidden" name="email" value="{{ $u->email }}">
-                                <label class="inline-flex items-center gap-1"><input type="checkbox" name="manual_roles[]" value="admin" @checked($u->hasRole('admin'))> admin</label>
-                                <label class="inline-flex items-center gap-1"><input type="checkbox" name="manual_roles[]" value="waka_kepsek" @checked($u->hasRole('waka_kepsek'))> waka_kepsek</label>
-                                <label class="inline-flex items-center gap-1"><input type="checkbox" name="is_active" value="1" @checked($u->is_active)> Aktif</label>
-                                <button type="submit" class="px-2.5 py-1 rounded bg-slate-800 text-white font-semibold cursor-pointer">Simpan</button>
-                            </form>
-                        </td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
-</div>
-<div class="mt-4">{{ $users->links() }}</div>
+<x-table caption="Daftar akun dan peran pengguna SIMPJ">
+    <thead class="bg-n-50 text-xs font-semibold uppercase tracking-wide text-n-600">
+        <tr>
+            <th scope="col" class="px-5 py-3">Pengguna &amp; Status</th>
+            <th scope="col" class="px-5 py-3">Profil Guru (Peran Otomatis)</th>
+            <th scope="col" class="px-5 py-3">Peran Aktif Saat Ini</th>
+            <th scope="col" class="px-5 py-3">Login Terakhir</th>
+            <th scope="col" class="px-5 py-3 text-right">Pengaturan Peran Manual &amp; Aktivasi</th>
+        </tr>
+    </thead>
+    <tbody class="divide-y divide-n-200">
+        @foreach ($users as $u)
+            <tr class="hover:bg-n-50/70 transition-colors {{ ! $u->is_active ? 'bg-n-100/60 opacity-80' : '' }}">
+                <td class="px-5 py-3.5">
+                    <div class="flex items-center gap-2">
+                        <span class="font-semibold text-n-900">{{ $u->name }}</span>
+                        @if (! $u->is_active)
+                            <x-status-badge status="inactive">Nonaktif</x-status-badge>
+                        @endif
+                    </div>
+                    <div class="text-xs text-n-500">{{ $u->email }}</div>
+                </td>
+                <td class="px-5 py-3.5 text-xs">
+                    @if ($u->teacher)
+                        <div class="font-medium text-n-900">{{ $u->teacher->name }}</div>
+                        <div class="text-n-500 font-mono">{{ $u->teacher->employee_no }}</div>
+                    @else
+                        <span class="text-n-400">—</span>
+                    @endif
+                </td>
+                <td class="px-5 py-3.5">
+                    <div class="flex flex-wrap gap-1.5">
+                        @forelse ($u->getRoleNames() as $role)
+                            @if ($role === 'guru')
+                                <x-status-badge tone="ok" icon="lock">guru (otomatis)</x-status-badge>
+                            @else
+                                <x-status-badge tone="brand">{{ $role }}</x-status-badge>
+                            @endif
+                        @empty
+                            <x-status-badge tone="neutral">Tanpa Peran</x-status-badge>
+                        @endforelse
+                    </div>
+                </td>
+                <td class="px-5 py-3.5 text-xs text-n-600 num-tabular">
+                    {{ $u->last_login_at?->format('d M Y H:i') ?? 'Belum pernah' }}
+                </td>
+                <td class="px-5 py-3.5 text-right">
+                    <form method="POST" action="{{ route('admin.users.update', $u) }}" class="inline-flex flex-wrap items-center justify-end gap-3 text-xs">
+                        @csrf @method('PUT')
+                        <input type="hidden" name="name" value="{{ $u->name }}">
+                        <input type="hidden" name="email" value="{{ $u->email }}">
+
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" name="manual_roles[]" value="admin" @checked($u->hasRole('admin')) class="size-4 rounded border-n-400 text-brand-700">
+                            <span>admin</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" name="manual_roles[]" value="waka_kurikulum" @checked($u->hasRole('waka_kurikulum')) class="size-4 rounded border-n-400 text-brand-700">
+                            <span>waka_kurikulum</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" name="manual_roles[]" value="kepsek" @checked($u->hasRole('kepsek')) class="size-4 rounded border-n-400 text-brand-700">
+                            <span>kepsek</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer border-l border-n-300 pl-3 font-semibold text-n-800">
+                            <input type="checkbox" name="is_active" value="1" @checked($u->is_active) class="size-4 rounded border-n-400 text-ok-700">
+                            <span>Aktif</span>
+                        </label>
+                        <x-button type="submit" size="sm" variant="secondary">Simpan</x-button>
+                    </form>
+                </td>
+            </tr>
+        @endforeach
+    </tbody>
+</x-table>
+
+<x-pagination :paginator="$users" />
 @endsection

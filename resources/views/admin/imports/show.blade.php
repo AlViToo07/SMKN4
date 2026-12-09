@@ -1,68 +1,167 @@
 @extends('layouts.app')
 
-@section('title', 'Preview Import #' . $batch->id)
+@section('title', 'Pratinjau Import #' . $batch->id)
 
 @section('content')
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-    <div>
-        <a href="{{ route('admin.imports.index') }}" class="text-xs font-semibold text-indigo-600 hover:underline">&larr; Kembali ke Import Excel</a>
-        <h1 class="text-2xl font-bold text-slate-900 mt-1">Preview Batch #{{ $batch->id }} ({{ $typeInfo['label'] ?? $batch->type }})</h1>
-        <p class="text-sm text-slate-500">
-            File: {{ $batch->file_name }} &bull; Total: {{ $batch->total_rows }} &bull;
-            Valid: <span class="text-emerald-700 font-semibold">{{ $batch->valid_rows }}</span> &bull;
-            Error: <span class="text-rose-700 font-semibold">{{ $batch->error_rows }}</span>
-        </p>
-    </div>
+@include('admin.partials.nav')
 
-    @if ($batch->status === 'preview')
-        <div class="flex gap-2">
-            <form method="POST" action="{{ route('admin.imports.cancel', $batch) }}">
-                @csrf
-                <button type="submit" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50 cursor-pointer">
-                    Batalkan
-                </button>
-            </form>
+<x-page-header
+    title="Pratinjau Batch Import #{{ $batch->id }} — {{ $typeInfo['label'] ?? $batch->type }}"
+    subtitle="Berkas: {{ $batch->file_name }}"
+    :backHref="route('admin.imports.index')"
+    backLabel="Kembali ke Daftar Import Excel">
+    <x-slot:badge>
+        <x-status-badge :status="$batch->status" />
+    </x-slot:badge>
+
+    <x-slot:actions>
+        @if ($batch->status === 'preview')
+            <x-button type="button" variant="danger-outline"
+                onclick="openConfirmModal({
+                    formId: 'cancel-import-form',
+                    title: 'Batalkan Batch Import',
+                    summary: 'Batch #{{ $batch->id }} ({{ $batch->file_name }})',
+                    message: 'Data staging sementara akan dibatalkan dan tidak ada perubahan yang ditulis ke master data.',
+                    submitLabel: 'Ya, Batalkan Import',
+                    variant: 'danger',
+                    showNote: false
+                })">
+                Batalkan
+            </x-button>
+
             @if ($batch->valid_rows > 0)
-                <form method="POST" action="{{ route('admin.imports.confirm', $batch) }}">
-                    @csrf
-                    <button type="submit" class="px-5 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 cursor-pointer">
-                        Konfirmasi &amp; Tulis {{ $batch->valid_rows }} Baris Valid
-                    </button>
-                </form>
+                <x-button type="button" variant="success" icon="check-circle"
+                    onclick="openConfirmModal({
+                        formId: 'confirm-import-form',
+                        title: 'Konfirmasi &amp; Simpan {{ $batch->valid_rows }} Baris Valid',
+                        summary: '{{ $typeInfo['label'] ?? $batch->type }} · {{ $batch->valid_rows }} baris valid{{ $batch->error_rows > 0 ? ' (' . $batch->error_rows . ' baris galat dilewati)' : '' }}',
+                        message: 'Baris yang valid akan disimpan secara upsert. Data lama yang tidak ada di berkas tidak akan dihapus.',
+                        submitLabel: 'Ya, Konfirmasi &amp; Simpan',
+                        variant: 'ok',
+                        showNote: false
+                    })">
+                    Konfirmasi &amp; Tulis {{ $batch->valid_rows }} Baris Valid
+                </x-button>
             @endif
-        </div>
-    @else
-        <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-700">STATUS: {{ strtoupper($batch->status) }}</span>
+        @endif
+    </x-slot:actions>
+</x-page-header>
+
+@if ($batch->status === 'preview')
+    <form id="cancel-import-form" method="POST" action="{{ route('admin.imports.cancel', $batch) }}" class="hidden">@csrf</form>
+    @if ($batch->valid_rows > 0)
+        <form id="confirm-import-form" method="POST" action="{{ route('admin.imports.confirm', $batch) }}" class="hidden">@csrf</form>
     @endif
+@endif
+
+{{-- Stepper Wizard Tahap 3 / 4 --}}
+<ol aria-label="Tahapan batch import" class="mb-5 grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <li class="rounded-[12px] border border-ok-100 bg-ok-50/70 p-3 flex items-center gap-2.5 text-xs font-semibold text-ok-800">
+        <x-icon name="check-circle" class="size-4 shrink-0" />
+        <span>1. Unggah Selesai</span>
+    </li>
+    <li class="rounded-[12px] border border-ok-100 bg-ok-50/70 p-3 flex items-center gap-2.5 text-xs font-semibold text-ok-800">
+        <x-icon name="check-circle" class="size-4 shrink-0" />
+        <span>2. Validasi Staging</span>
+    </li>
+    <li class="rounded-[12px] border {{ $batch->status === 'preview' ? 'border-brand-500 bg-brand-50 text-brand-900' : 'border-ok-100 bg-ok-50/70 text-ok-800' }} p-3 flex items-center gap-2.5 text-xs font-semibold">
+        <span class="inline-flex size-5 items-center justify-center rounded-full {{ $batch->status === 'preview' ? 'bg-brand-700 text-surface' : 'bg-ok-700 text-surface' }} text-[11px]">3</span>
+        <span>3. Pratinjau Baris</span>
+    </li>
+    <li class="rounded-[12px] border {{ $batch->status === 'confirmed' ? 'border-ok-700 bg-ok-50 text-ok-900' : 'border-n-200 bg-surface text-n-600' }} p-3 flex items-center gap-2.5 text-xs font-semibold">
+        <span class="inline-flex size-5 items-center justify-center rounded-full {{ $batch->status === 'confirmed' ? 'bg-ok-700 text-surface' : 'bg-n-200 text-n-700' }} text-[11px]">4</span>
+        <span>{{ $batch->status === 'confirmed' ? '4. Selesai Tersimpan' : ($batch->status === 'cancelled' ? '4. Dibatalkan' : '4. Menunggu Konfirmasi') }}</span>
+    </li>
+</ol>
+
+<x-alert variant="info" icon="shield-check" title="Konfirmasi Tidak Menghapus Data Lama" class="mb-5">
+    Hanya baris berstatus <strong>Valid</strong> yang diproses saat konfirmasi (mode <em>upsert</em>). Baris berstatus <strong>Galat</strong> dilewati tanpa mengubah data yang sudah tersimpan di sistem.
+</x-alert>
+
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+    <x-stat-card label="Total Baris Diperiksa" value="{{ $batch->total_rows }}" icon="sheet" tone="brand" />
+    <x-stat-card label="Baris Valid Siap Simpan" value="{{ $batch->valid_rows }}" icon="check-circle" tone="ok" />
+    <x-stat-card label="Baris Galat (Dilewati)" value="{{ $batch->error_rows }}" icon="x-circle" tone="{{ $batch->error_rows > 0 ? 'danger' : 'neutral' }}" />
 </div>
 
-<div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
-    <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-slate-200 text-xs">
-            <thead class="bg-slate-50 uppercase text-slate-600">
-                <tr>
-                    <th class="px-4 py-3 text-left">Baris</th>
-                    <th class="px-4 py-3 text-left">Status</th>
-                    <th class="px-4 py-3 text-left">Payload Staging</th>
-                    <th class="px-4 py-3 text-left">Pesan Error</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-                @foreach ($rows as $row)
-                    <tr class="{{ $row->status === 'error' ? 'bg-rose-50/60' : '' }}">
-                        <td class="px-4 py-2.5 font-mono">{{ $row->row_no }}</td>
-                        <td class="px-4 py-2.5">
-                            <span class="px-2 py-0.5 rounded font-semibold {{ $row->status === 'valid' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
-                                {{ strtoupper($row->status) }}
-                            </span>
-                        </td>
-                        <td class="px-4 py-2.5 font-mono text-slate-700">{{ json_encode($row->payload, JSON_UNESCAPED_UNICODE) }}</td>
-                        <td class="px-4 py-2.5 text-rose-700 font-medium">{{ $row->error_message ?: '—' }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
+{{-- Filter Baris Client-Side --}}
+<div class="mb-4 flex flex-wrap items-center gap-2">
+    <span class="text-xs font-semibold text-n-600 mr-1">Tampilkan baris halaman ini:</span>
+    <button type="button" data-import-filter="all" class="min-h-9 rounded-full px-3 py-1 text-xs font-semibold bg-brand-700 text-surface cursor-pointer">
+        Semua ({{ $rows->count() }})
+    </button>
+    <button type="button" data-import-filter="error" class="min-h-9 rounded-full px-3 py-1 text-xs font-semibold bg-n-100 text-n-700 hover:bg-n-200 cursor-pointer">
+        Hanya Galat
+    </button>
+    <button type="button" data-import-filter="valid" class="min-h-9 rounded-full px-3 py-1 text-xs font-semibold bg-n-100 text-n-700 hover:bg-n-200 cursor-pointer">
+        Hanya Valid
+    </button>
 </div>
-<div class="mt-4">{{ $rows->links() }}</div>
+
+<x-table caption="Pratinjau baris staging import">
+    <thead class="bg-n-50 text-xs font-semibold uppercase tracking-wide text-n-600">
+        <tr>
+            <th scope="col" class="px-4 py-3">Baris</th>
+            <th scope="col" class="px-4 py-3">Status</th>
+            <th scope="col" class="px-4 py-3">Data Baris (Staging)</th>
+            <th scope="col" class="px-4 py-3">Keterangan Validasi</th>
+        </tr>
+    </thead>
+    <tbody class="divide-y divide-n-200 text-xs">
+        @foreach ($rows as $row)
+            <tr data-import-row data-row-status="{{ $row->status }}" class="{{ $row->status === 'error' ? 'bg-danger-50/45' : 'hover:bg-n-50/70' }}">
+                <td class="px-4 py-3 font-mono font-semibold text-n-700 num-tabular">{{ $row->row_no }}</td>
+                <td class="px-4 py-3">
+                    <x-status-badge :status="$row->status" />
+                </td>
+                <td class="px-4 py-3">
+                    @if (is_array($row->payload))
+                        <div class="flex flex-wrap gap-1.5">
+                            @foreach ($row->payload as $k => $v)
+                                <span class="inline-flex items-center gap-1 rounded bg-n-100 border border-n-200 px-2 py-0.5 font-mono text-[11px] text-n-800">
+                                    <span class="text-n-500">{{ $k }}:</span>
+                                    <span>{{ is_scalar($v) ? $v : json_encode($v, JSON_UNESCAPED_UNICODE) }}</span>
+                                </span>
+                            @endforeach
+                        </div>
+                    @else
+                        <code class="font-mono text-n-700">{{ json_encode($row->payload, JSON_UNESCAPED_UNICODE) }}</code>
+                    @endif
+                </td>
+                <td class="px-4 py-3">
+                    @if ($row->error_message)
+                        <span class="font-medium text-danger-800">{{ $row->error_message }}</span>
+                    @else
+                        <span class="text-ok-800 font-medium">Siap disimpan</span>
+                    @endif
+                </td>
+            </tr>
+        @endforeach
+    </tbody>
+</x-table>
+
+<x-pagination :paginator="$rows" />
+
+<script>
+    (function () {
+        const buttons = document.querySelectorAll('[data-import-filter]');
+        const rows = document.querySelectorAll('[data-import-row]');
+        buttons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const filter = btn.getAttribute('data-import-filter');
+                buttons.forEach((b) => {
+                    const active = b === btn;
+                    b.classList.toggle('bg-brand-700', active);
+                    b.classList.toggle('text-surface', active);
+                    b.classList.toggle('bg-n-100', !active);
+                    b.classList.toggle('text-n-700', !active);
+                });
+                rows.forEach((r) => {
+                    const show = filter === 'all' || r.getAttribute('data-row-status') === filter;
+                    r.classList.toggle('hidden', !show);
+                });
+            });
+        });
+    })();
+</script>
 @endsection

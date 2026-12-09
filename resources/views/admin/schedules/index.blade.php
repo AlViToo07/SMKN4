@@ -1,120 +1,195 @@
 @extends('layouts.app')
 
-@section('title', 'Jadwal Blok')
+@section('title', 'Jadwal Blok Pembelajaran')
 
 @section('content')
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-    <div>
-        <h1 class="text-2xl font-bold text-slate-900">Jadwal Blok Pembelajaran</h1>
-        <p class="text-sm text-slate-500">Validasi bentrok blok rombel &amp; guru otomatis. Guru boleh kosong, ruang berupa teks bebas.</p>
-    </div>
+@include('admin.partials.nav')
 
-    <form method="GET" action="{{ route('admin.schedules.index') }}" class="flex flex-wrap items-center gap-2">
-        <select name="semester_id" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-            @foreach ($semesters as $sem)
-                <option value="{{ $sem->id }}" @selected($selectedSemesterId === $sem->id)>{{ $sem->academicYear->name }} - {{ $sem->name }}</option>
-            @endforeach
-        </select>
-        <select name="class_group_id" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-            <option value="">Semua Rombel</option>
-            @foreach ($classGroups as $cg)
-                <option value="{{ $cg->id }}" @selected((string)$selectedClassGroupId === (string)$cg->id)>{{ $cg->name }}</option>
-            @endforeach
-        </select>
-        <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg px-3 py-2">
-            <input type="checkbox" name="without_teacher" value="1" @checked($onlyWithoutTeacher)> Tanpa Guru
-        </label>
-        <button type="submit" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-medium cursor-pointer">Filter</button>
-    </form>
+<x-page-header
+    title="Jadwal Blok Pembelajaran"
+    subtitle="Sistem memblokir jadwal bentrok rombel atau guru yang sama, sedangkan kesamaan ruang hanya memunculkan peringatan non-blokir." />
+
+{{-- Pembeda Visual Bentrok: Blokir (Merah) vs Peringatan Ruang (Kuning) --}}
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-5">
+    <div class="rounded-[12px] border border-danger-100 bg-danger-50/70 px-4 py-3 text-xs text-danger-800 flex items-start gap-2.5">
+        <x-icon name="x-circle" class="size-4 shrink-0 mt-0.5 text-danger-700" />
+        <div><strong>Bentrok Diblokir (Merah):</strong> Satu rombel atau satu guru tidak dapat memiliki dua jadwal yang waktunya beririsan di hari yang sama.</div>
+    </div>
+    <div class="rounded-[12px] border border-warn-100 bg-warn-50/70 px-4 py-3 text-xs text-warn-800 flex items-start gap-2.5">
+        <x-icon name="warn" class="size-4 shrink-0 mt-0.5 text-warn-700" />
+        <div><strong>Peringatan Ruang (Kuning Non-Blokir):</strong> Penggunaan ruang/bengkel yang sama pada jam beririsan tetap diizinkan dan disimpan dengan catatan peringatan.</div>
+    </div>
 </div>
 
-<div class="bg-white border border-slate-200 rounded-xl p-5 mb-6">
-    <h2 class="font-semibold text-slate-900 mb-3">Tambah Jadwal Blok</h2>
-    <form method="POST" action="{{ route('admin.schedules.store') }}" class="grid grid-cols-1 sm:grid-cols-6 gap-3 text-sm">
-        @csrf
-        <select name="semester_id" required class="rounded-lg border border-slate-300 px-3 py-2">
-            @foreach ($semesters as $sem)
-                <option value="{{ $sem->id }}" @selected($selectedSemesterId === $sem->id)>{{ $sem->academicYear->name }} - {{ $sem->name }}</option>
-            @endforeach
-        </select>
-        <select name="class_group_id" required class="rounded-lg border border-slate-300 px-3 py-2">
-            @foreach ($classGroups as $cg)
-                <option value="{{ $cg->id }}">{{ $cg->name }}</option>
-            @endforeach
-        </select>
-        <select name="subject_id" required class="sm:col-span-2 rounded-lg border border-slate-300 px-3 py-2">
-            @foreach ($subjects as $sub)
-                <option value="{{ $sub->id }}">{{ $sub->name }} (Kls {{ $sub->grade }} / {{ $sub->program?->code ?? 'Umum' }})</option>
-            @endforeach
-        </select>
-        <select name="teacher_id" class="sm:col-span-2 rounded-lg border border-slate-300 px-3 py-2">
-            <option value="">-- Belum Ada Guru (Opsional) --</option>
-            @foreach ($teachers as $t)
-                <option value="{{ $t->id }}">{{ $t->name }}</option>
-            @endforeach
-        </select>
+<x-filter-bar>
+    <form method="GET" action="{{ route('admin.schedules.index') }}" class="flex flex-wrap items-center gap-3">
+        <div class="min-w-[200px]">
+            <label for="filter-semester" class="sr-only">Filter semester</label>
+            <x-select id="filter-semester" name="semester_id">
+                @foreach ($semesters as $sem)
+                    <option value="{{ $sem->id }}" @selected($selectedSemesterId === $sem->id)>{{ $sem->academicYear->name }} - {{ $sem->name }}</option>
+                @endforeach
+            </x-select>
+        </div>
 
-        <select name="day_of_week" required class="rounded-lg border border-slate-300 px-3 py-2">
-            @foreach ($dayNames as $num => $label)
-                <option value="{{ $num }}">{{ $label }}</option>
-            @endforeach
-        </select>
-        <input type="number" name="period_start" min="1" max="15" value="1" placeholder="Jam Mulai" required class="rounded-lg border border-slate-300 px-3 py-2">
-        <input type="number" name="period_end" min="1" max="15" value="2" placeholder="Jam Selesai" required class="rounded-lg border border-slate-300 px-3 py-2">
-        <input type="time" name="starts_at" value="07:00" required class="rounded-lg border border-slate-300 px-3 py-2">
-        <input type="time" name="ends_at" value="08:30" required class="rounded-lg border border-slate-300 px-3 py-2">
-        <div class="flex gap-2">
-            <input type="text" name="room" placeholder="Ruang (teks)" class="w-full rounded-lg border border-slate-300 px-3 py-2">
-            <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white font-semibold cursor-pointer">Simpan</button>
+        <div class="min-w-[180px]">
+            <label for="filter-class-group" class="sr-only">Filter rombel</label>
+            <x-select id="filter-class-group" name="class_group_id">
+                <option value="">Semua Rombel</option>
+                @foreach ($classGroups as $cg)
+                    <option value="{{ $cg->id }}" @selected((string) $selectedClassGroupId === (string) $cg->id)>{{ $cg->name }}</option>
+                @endforeach
+            </x-select>
+        </div>
+
+        <label class="min-h-11 inline-flex items-center gap-2 rounded-[10px] border border-n-400 bg-surface px-3.5 py-2 text-xs font-semibold text-n-800 cursor-pointer">
+            <input type="checkbox" name="without_teacher" value="1" @checked($onlyWithoutTeacher) class="size-4 rounded border-n-400 text-brand-700">
+            <span>Hanya Tanpa Guru</span>
+        </label>
+
+        <x-button type="submit" variant="secondary" icon="filter">Terapkan Filter</x-button>
+    </form>
+</x-filter-bar>
+
+<x-card title="Tambah Jadwal Blok Baru" class="mb-6">
+    <form method="POST" action="{{ route('admin.schedules.store') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+        @csrf
+        <x-field label="Semester" name="semester_id" :required="true">
+            <x-select id="sch-sem" name="semester_id" required>
+                @foreach ($semesters as $sem)
+                    <option value="{{ $sem->id }}" @selected(old('semester_id', $selectedSemesterId) == $sem->id)>{{ $sem->academicYear->name }} - {{ $sem->name }}</option>
+                @endforeach
+            </x-select>
+        </x-field>
+
+        <x-field label="Rombel" name="class_group_id" :required="true">
+            <x-select id="sch-cg" name="class_group_id" required>
+                @foreach ($classGroups as $cg)
+                    <option value="{{ $cg->id }}" @selected(old('class_group_id') == $cg->id)>{{ $cg->name }}</option>
+                @endforeach
+            </x-select>
+        </x-field>
+
+        <div class="lg:col-span-2">
+            <x-field label="Mata Pelajaran" name="subject_id" :required="true">
+                <x-select id="sch-sub" name="subject_id" required>
+                    @foreach ($subjects as $sub)
+                        <option value="{{ $sub->id }}" @selected(old('subject_id') == $sub->id)>{{ $sub->name }} (Kls {{ $sub->grade }} / {{ $sub->program?->code ?? 'Umum' }})</option>
+                    @endforeach
+                </x-select>
+            </x-field>
+        </div>
+
+        <div class="lg:col-span-2">
+            <x-field label="Guru Pengampu" name="teacher_id" :optional="true">
+                <x-select id="sch-teacher" name="teacher_id">
+                    <option value="">-- Belum Ada Guru (Opsional) --</option>
+                    @foreach ($teachers as $t)
+                        <option value="{{ $t->id }}" @selected(old('teacher_id') == $t->id)>{{ $t->name }}</option>
+                    @endforeach
+                </x-select>
+            </x-field>
+        </div>
+
+        <x-field label="Hari" name="day_of_week" :required="true">
+            <x-select id="sch-day" name="day_of_week" required>
+                @foreach ($dayNames as $num => $label)
+                    <option value="{{ $num }}" @selected(old('day_of_week') == $num)>{{ $label }}</option>
+                @endforeach
+            </x-select>
+        </x-field>
+
+        <x-field label="Jam Mulai" name="period_start" :required="true">
+            <x-input id="sch-ps" type="number" name="period_start" min="1" max="15" value="{{ old('period_start', 1) }}" required />
+        </x-field>
+
+        <x-field label="Jam Selesai" name="period_end" :required="true">
+            <x-input id="sch-pe" type="number" name="period_end" min="1" max="15" value="{{ old('period_end', 2) }}" required />
+        </x-field>
+
+        <x-field label="Waktu Mulai" name="starts_at" :required="true">
+            <x-input id="sch-sa" type="time" name="starts_at" value="{{ old('starts_at', '07:00') }}" required />
+        </x-field>
+
+        <x-field label="Waktu Selesai" name="ends_at" :required="true">
+            <x-input id="sch-ea" type="time" name="ends_at" value="{{ old('ends_at', '08:30') }}" required />
+        </x-field>
+
+        <x-field label="Ruang / Bengkel" name="room" :optional="true">
+            <x-input id="sch-room" name="room" value="{{ old('room') }}" placeholder="Contoh: Lab Komputer 1" />
+        </x-field>
+
+        <div class="sm:col-span-2 lg:col-span-6 flex justify-end pt-1">
+            <x-button type="submit" variant="primary" icon="plus">Simpan Jadwal Blok</x-button>
         </div>
     </form>
-</div>
+</x-card>
 
-<div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
-    <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-slate-200 text-sm">
-            <thead class="bg-slate-50 text-xs uppercase text-slate-600">
-                <tr>
-                    <th class="px-4 py-3 text-left">Hari &amp; Jam</th>
-                    <th class="px-4 py-3 text-left">Rombel</th>
-                    <th class="px-4 py-3 text-left">Mapel</th>
-                    <th class="px-4 py-3 text-left">Pengampu &amp; Ruang</th>
-                    <th class="px-4 py-3 text-right">Aksi</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-                @foreach ($schedules as $sch)
-                    <tr>
-                        <td class="px-4 py-3">
-                            <div class="font-semibold">{{ $sch->dayName() }}, {{ $sch->periodLabel() }}</div>
-                            <div class="text-xs text-slate-400">{{ substr($sch->starts_at, 0, 5) }}–{{ substr($sch->ends_at, 0, 5) }}</div>
-                        </td>
-                        <td class="px-4 py-3 font-semibold">{{ $sch->classGroup->name }}</td>
-                        <td class="px-4 py-3">{{ $sch->subject->name }}</td>
-                        <td class="px-4 py-3">
-                            <form method="POST" action="{{ route('admin.schedules.update', $sch) }}" class="flex flex-wrap items-center gap-2">
-                                @csrf @method('PUT')
-                                <select name="teacher_id" class="rounded border border-slate-300 px-2 py-1 text-xs">
-                                    <option value="">BELUM ADA GURU</option>
-                                    @foreach ($teachers as $t)
-                                        <option value="{{ $t->id }}" @selected($sch->teacher_id === $t->id)>{{ $t->name }}</option>
-                                    @endforeach
-                                </select>
-                                <input type="text" name="room" value="{{ $sch->room }}" placeholder="Ruang" class="w-28 rounded border border-slate-300 px-2 py-1 text-xs">
-                                <button type="submit" class="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer">Update</button>
-                            </form>
-                        </td>
-                        <td class="px-4 py-3 text-right">
-                            <form method="POST" action="{{ route('admin.schedules.destroy', $sch) }}" class="inline">
-                                @csrf @method('DELETE')
-                                <button type="submit" class="text-xs text-rose-600 hover:underline cursor-pointer">Hapus</button>
-                            </form>
-                        </td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
-</div>
-<div class="mt-4">{{ $schedules->links() }}</div>
+<x-table caption="Daftar jadwal blok pembelajaran">
+    <thead class="bg-n-50 text-xs font-semibold uppercase tracking-wide text-n-600">
+        <tr>
+            <th scope="col" class="px-5 py-3">Hari &amp; Jam</th>
+            <th scope="col" class="px-5 py-3">Rombel</th>
+            <th scope="col" class="px-5 py-3">Mata Pelajaran</th>
+            <th scope="col" class="px-5 py-3">Pengampu &amp; Ruang</th>
+            <th scope="col" class="px-5 py-3 text-right">Aksi</th>
+        </tr>
+    </thead>
+    <tbody class="divide-y divide-n-200">
+        @forelse ($schedules as $sch)
+            <tr class="hover:bg-n-50/70 transition-colors {{ $sch->teacher_id === null ? 'bg-danger-50/30' : '' }}">
+                <td class="px-5 py-3.5 num-tabular">
+                    <div class="font-semibold text-n-900">{{ $sch->dayName() }}, {{ $sch->periodLabel() }}</div>
+                    <div class="text-xs text-n-500">{{ substr($sch->starts_at, 0, 5) }}–{{ substr($sch->ends_at, 0, 5) }}</div>
+                </td>
+                <td class="px-5 py-3.5 font-semibold text-n-900">{{ $sch->classGroup->name }}</td>
+                <td class="px-5 py-3.5 text-n-800">{{ $sch->subject->name }}</td>
+                <td class="px-5 py-3.5">
+                    <form method="POST" action="{{ route('admin.schedules.update', $sch) }}" class="flex flex-wrap items-center gap-2">
+                        @csrf @method('PUT')
+                        <select name="teacher_id" aria-label="Pilih guru untuk jadwal {{ $sch->classGroup->name }}"
+                            class="min-h-9 rounded-lg border border-n-400 bg-surface px-2.5 py-1 text-xs text-n-900">
+                            <option value="">BELUM ADA GURU</option>
+                            @foreach ($teachers as $t)
+                                <option value="{{ $t->id }}" @selected($sch->teacher_id === $t->id)>{{ $t->name }}</option>
+                            @endforeach
+                        </select>
+                        <input type="text" name="room" value="{{ $sch->room }}" placeholder="Ruang" aria-label="Ruang jadwal"
+                            class="min-h-9 w-32 rounded-lg border border-n-400 bg-surface px-2.5 py-1 text-xs text-n-900">
+                        <x-button type="submit" size="sm" variant="secondary">Perbarui</x-button>
+                        @if ($sch->teacher_id === null)
+                            <x-status-badge tone="danger" icon="warn">Tanpa Guru</x-status-badge>
+                        @endif
+                    </form>
+                </td>
+                <td class="px-5 py-3.5 text-right">
+                    <button type="button"
+                        onclick="openConfirmModal({
+                            formId: 'del-sch-{{ $sch->id }}',
+                            title: 'Hapus Jadwal Blok',
+                            summary: '{{ $sch->dayName() }} · {{ $sch->classGroup->name }} — {{ $sch->subject->name }}',
+                            message: 'Jadwal blok akan dinonaktifkan (soft delete). Jurnal yang sudah terisi tetap tersimpan di arsip.',
+                            submitLabel: 'Ya, Nonaktifkan',
+                            variant: 'danger',
+                            showNote: false
+                        })"
+                        class="min-h-9 px-3 py-1.5 rounded-lg text-xs font-semibold text-danger-700 hover:bg-danger-50 cursor-pointer">
+                        Hapus
+                    </button>
+                    <form id="del-sch-{{ $sch->id }}" method="POST" action="{{ route('admin.schedules.destroy', $sch) }}" class="hidden">
+                        @csrf @method('DELETE')
+                    </form>
+                </td>
+            </tr>
+        @empty
+            <tr>
+                <td colspan="5">
+                    <x-empty-state icon="clock" title="Tidak ada jadwal blok pada filter ini" description="Ubah filter semester/rombel atau tambahkan jadwal blok baru di atas." />
+                </td>
+            </tr>
+        @endforelse
+    </tbody>
+</x-table>
+
+<x-pagination :paginator="$schedules" />
 @endsection
