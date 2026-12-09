@@ -49,7 +49,7 @@
     <x-card title="1. Unggah File Excel / CSV">
         <form method="POST" action="{{ route('admin.imports.upload') }}" enctype="multipart/form-data" class="space-y-4">
             @csrf
-            <x-field label="Jenis Data Master" name="type" :required="true">
+            <x-field label="Jenis Data Master" for="imp-type" name="type" :required="true">
                 <x-select id="imp-type" name="type" required>
                     @foreach ($types as $key => $info)
                         <option value="{{ $key }}">{{ $info['label'] }} ({{ $key }})</option>

@@ -18,7 +18,7 @@
                     @csrf
                     <h3 class="text-xs font-bold uppercase tracking-wide text-n-600">Tambah Tahun Ajaran Baru</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <x-field label="Nama Tahun Ajaran" name="name" :required="true">
+                        <x-field label="Nama Tahun Ajaran" for="ay-name" name="name" :required="true">
                             <x-input id="ay-name" name="name" placeholder="2026/2027" required />
                         </x-field>
                         <div class="flex items-end pb-1">
@@ -27,10 +27,10 @@
                                 <span>Jadikan Tahun Ajaran Aktif</span>
                             </label>
                         </div>
-                        <x-field label="Tanggal Mulai" name="starts_on" :required="true">
+                        <x-field label="Tanggal Mulai" for="ay-start" name="starts_on" :required="true">
                             <x-input id="ay-start" type="date" name="starts_on" required />
                         </x-field>
-                        <x-field label="Tanggal Selesai" name="ends_on" :required="true">
+                        <x-field label="Tanggal Selesai" for="ay-end" name="ends_on" :required="true">
                             <x-input id="ay-end" type="date" name="ends_on" required />
                         </x-field>
                     </div>
@@ -44,23 +44,23 @@
                         @csrf
                         <h3 class="text-xs font-bold uppercase tracking-wide text-n-600">Tambah / Perbarui Semester</h3>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <x-field label="Tahun Ajaran" name="academic_year_id" :required="true">
+                            <x-field label="Tahun Ajaran" for="sem-ay" name="academic_year_id" :required="true">
                                 <x-select id="sem-ay" name="academic_year_id" required>
                                     @foreach ($academicYears as $ay)
                                         <option value="{{ $ay->id }}">{{ $ay->name }}</option>
                                     @endforeach
                                 </x-select>
                             </x-field>
-                            <x-field label="Semester" name="name" :required="true">
+                            <x-field label="Semester" for="sem-name" name="name" :required="true">
                                 <x-select id="sem-name" name="name" required>
                                     <option value="Ganjil">Ganjil</option>
                                     <option value="Genap">Genap</option>
                                 </x-select>
                             </x-field>
-                            <x-field label="Tanggal Mulai" name="starts_on" :required="true">
+                            <x-field label="Tanggal Mulai" for="sem-start" name="starts_on" :required="true">
                                 <x-input id="sem-start" type="date" name="starts_on" required />
                             </x-field>
-                            <x-field label="Tanggal Selesai" name="ends_on" :required="true">
+                            <x-field label="Tanggal Selesai" for="sem-end" name="ends_on" :required="true">
                                 <x-input id="sem-end" type="date" name="ends_on" required />
                             </x-field>
                         </div>
@@ -175,7 +175,7 @@
         <x-card title="Hari Non-Efektif (Libur / Ujian / Kegiatan)" subtitle="Tanggal yang dicatat di sini dikecualikan dari target kinerja guru.">
             <form method="POST" action="{{ route('admin.academic.holidays.store') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
                 @csrf
-                <x-field label="Semester" name="semester_id" :required="true">
+                <x-field label="Semester" for="hol-sem" name="semester_id" :required="true">
                     <x-select id="hol-sem" name="semester_id" required>
                         @foreach ($semesters as $sem)
                             <option value="{{ $sem->id }}">{{ $sem->academicYear->name }} - {{ $sem->name }}</option>
@@ -183,11 +183,11 @@
                     </x-select>
                 </x-field>
 
-                <x-field label="Tanggal" name="date" :required="true">
+                <x-field label="Tanggal" for="hol-date" name="date" :required="true">
                     <x-input id="hol-date" type="date" name="date" required />
                 </x-field>
 
-                <x-field label="Jenis Hari Non-Efektif" name="type" :required="true">
+                <x-field label="Jenis Hari Non-Efektif" for="hol-type" name="type" :required="true">
                     <x-select id="hol-type" name="type" required>
                         @foreach ($holidayTypes as $ht)
                             <option value="{{ $ht }}">{{ ucfirst($ht) }}</option>
@@ -195,7 +195,7 @@
                     </x-select>
                 </x-field>
 
-                <x-field label="Keterangan" name="note" :optional="true">
+                <x-field label="Keterangan" for="hol-note" name="note" :optional="true">
                     <x-input id="hol-note" name="note" placeholder="Contoh: Hari Kemerdekaan RI" />
                 </x-field>
 

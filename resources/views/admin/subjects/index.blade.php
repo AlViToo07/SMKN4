@@ -13,12 +13,12 @@
     <form method="POST" action="{{ route('admin.subjects.store') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
         @csrf
         <div class="lg:col-span-2">
-            <x-field label="Nama Mata Pelajaran" name="name" :required="true">
+            <x-field label="Nama Mata Pelajaran" for="sub-name" name="name" :required="true">
                 <x-input id="sub-name" name="name" placeholder="Contoh: Pemrograman Web" required />
             </x-field>
         </div>
 
-        <x-field label="Program Keahlian" name="program_id">
+        <x-field label="Program Keahlian" for="sub-prog" name="program_id">
             <x-select id="sub-prog" name="program_id">
                 <option value="">-- Mapel Umum (Semua Program) --</option>
                 @foreach ($programs as $p)
@@ -27,7 +27,7 @@
             </x-select>
         </x-field>
 
-        <x-field label="Kelompok" name="group_type" :required="true">
+        <x-field label="Kelompok" for="sub-group" name="group_type" :required="true">
             <x-select id="sub-group" name="group_type" required>
                 @foreach ($groupTypes as $gt)
                     <option value="{{ $gt }}">{{ ucfirst($gt) }}</option>
@@ -35,7 +35,7 @@
             </x-select>
         </x-field>
 
-        <x-field label="Tingkat" name="grade" :required="true">
+        <x-field label="Tingkat" for="sub-grade" name="grade" :required="true">
             <x-select id="sub-grade" name="grade" required>
                 <option value="10">Tingkat 10</option>
                 <option value="11">Tingkat 11</option>

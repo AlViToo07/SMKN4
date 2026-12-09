@@ -12,7 +12,7 @@
 <x-card title="Tambah Rombongan Belajar" class="mb-6">
     <form method="POST" action="{{ route('admin.class-groups.store') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
         @csrf
-        <x-field label="Tahun Ajaran" name="academic_year_id" :required="true">
+        <x-field label="Tahun Ajaran" for="cg-ay" name="academic_year_id" :required="true">
             <x-select id="cg-ay" name="academic_year_id" required>
                 @foreach ($academicYears as $ay)
                     <option value="{{ $ay->id }}" @selected($ay->is_current)>{{ $ay->name }}</option>
@@ -20,7 +20,7 @@
             </x-select>
         </x-field>
 
-        <x-field label="Program Keahlian" name="program_id" :required="true">
+        <x-field label="Program Keahlian" for="cg-prog" name="program_id" :required="true">
             <x-select id="cg-prog" name="program_id" required>
                 @foreach ($programs as $p)
                     <option value="{{ $p->id }}">{{ $p->code }} — {{ $p->name }}</option>
@@ -28,7 +28,7 @@
             </x-select>
         </x-field>
 
-        <x-field label="Tingkat" name="grade" :required="true">
+        <x-field label="Tingkat" for="cg-grade" name="grade" :required="true">
             <x-select id="cg-grade" name="grade" required>
                 <option value="10">Tingkat 10</option>
                 <option value="11">Tingkat 11</option>
@@ -36,7 +36,7 @@
             </x-select>
         </x-field>
 
-        <x-field label="Nama Rombel" name="name" :required="true">
+        <x-field label="Nama Rombel" for="cg-name" name="name" :required="true">
             <x-input id="cg-name" name="name" placeholder="Contoh: XI TKJ 2" required />
         </x-field>
 

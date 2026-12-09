@@ -21,25 +21,25 @@
     <form method="POST" action="{{ route('admin.teachers.store') }}" class="space-y-4">
         @csrf
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-            <x-field label="NIP / Kode Guru" name="employee_no" :required="true">
+            <x-field label="NIP / Kode Guru" for="t-nip" name="employee_no" :required="true">
                 <x-input id="t-nip" name="employee_no" placeholder="NIP / NUPTK" required />
             </x-field>
 
             <div class="lg:col-span-2">
-                <x-field label="Nama Lengkap &amp; Gelar" name="name" :required="true">
+                <x-field label="Nama Lengkap &amp; Gelar" for="t-name" name="name" :required="true">
                     <x-input id="t-name" name="name" placeholder="Contoh: Budi Santoso, S.Pd" required />
                 </x-field>
             </div>
 
-            <x-field label="Email" name="email" :optional="true">
+            <x-field label="Email" for="t-email" name="email" :optional="true">
                 <x-input id="t-email" type="email" name="email" placeholder="nama@smkn4.sch.id" />
             </x-field>
 
-            <x-field label="No. HP" name="phone" :optional="true">
+            <x-field label="No. HP" for="t-phone" name="phone" :optional="true">
                 <x-input id="t-phone" name="phone" placeholder="08..." />
             </x-field>
 
-            <x-field label="Hubungkan ke Akun" name="user_id" :optional="true">
+            <x-field label="Hubungkan ke Akun" for="t-user" name="user_id" :optional="true">
                 <x-select id="t-user" name="user_id">
                     <option value="">-- Tanpa Akun --</option>
                     @foreach ($availableUsers as $u)

@@ -54,7 +54,7 @@
 <x-card title="Tambah Jadwal Blok Baru" class="mb-6">
     <form method="POST" action="{{ route('admin.schedules.store') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
         @csrf
-        <x-field label="Semester" name="semester_id" :required="true">
+        <x-field label="Semester" for="sch-sem" name="semester_id" :required="true">
             <x-select id="sch-sem" name="semester_id" required>
                 @foreach ($semesters as $sem)
                     <option value="{{ $sem->id }}" @selected(old('semester_id', $selectedSemesterId) == $sem->id)>{{ $sem->academicYear->name }} - {{ $sem->name }}</option>
@@ -62,7 +62,7 @@
             </x-select>
         </x-field>
 
-        <x-field label="Rombel" name="class_group_id" :required="true">
+        <x-field label="Rombel" for="sch-cg" name="class_group_id" :required="true">
             <x-select id="sch-cg" name="class_group_id" required>
                 @foreach ($classGroups as $cg)
                     <option value="{{ $cg->id }}" @selected(old('class_group_id') == $cg->id)>{{ $cg->name }}</option>
@@ -71,7 +71,7 @@
         </x-field>
 
         <div class="lg:col-span-2">
-            <x-field label="Mata Pelajaran" name="subject_id" :required="true">
+            <x-field label="Mata Pelajaran" for="sch-sub" name="subject_id" :required="true">
                 <x-select id="sch-sub" name="subject_id" required>
                     @foreach ($subjects as $sub)
                         <option value="{{ $sub->id }}" @selected(old('subject_id') == $sub->id)>{{ $sub->name }} (Kls {{ $sub->grade }} / {{ $sub->program?->code ?? 'Umum' }})</option>
@@ -81,7 +81,7 @@
         </div>
 
         <div class="lg:col-span-2">
-            <x-field label="Guru Pengampu" name="teacher_id" :optional="true">
+            <x-field label="Guru Pengampu" for="sch-teacher" name="teacher_id" :optional="true">
                 <x-select id="sch-teacher" name="teacher_id">
                     <option value="">-- Belum Ada Guru (Opsional) --</option>
                     @foreach ($teachers as $t)
@@ -91,7 +91,7 @@
             </x-field>
         </div>
 
-        <x-field label="Hari" name="day_of_week" :required="true">
+        <x-field label="Hari" for="sch-day" name="day_of_week" :required="true">
             <x-select id="sch-day" name="day_of_week" required>
                 @foreach ($dayNames as $num => $label)
                     <option value="{{ $num }}" @selected(old('day_of_week') == $num)>{{ $label }}</option>
@@ -99,23 +99,23 @@
             </x-select>
         </x-field>
 
-        <x-field label="Jam Mulai" name="period_start" :required="true">
+        <x-field label="Jam Mulai" for="sch-ps" name="period_start" :required="true">
             <x-input id="sch-ps" type="number" name="period_start" min="1" max="15" value="{{ old('period_start', 1) }}" required />
         </x-field>
 
-        <x-field label="Jam Selesai" name="period_end" :required="true">
+        <x-field label="Jam Selesai" for="sch-pe" name="period_end" :required="true">
             <x-input id="sch-pe" type="number" name="period_end" min="1" max="15" value="{{ old('period_end', 2) }}" required />
         </x-field>
 
-        <x-field label="Waktu Mulai" name="starts_at" :required="true">
+        <x-field label="Waktu Mulai" for="sch-sa" name="starts_at" :required="true">
             <x-input id="sch-sa" type="time" name="starts_at" value="{{ old('starts_at', '07:00') }}" required />
         </x-field>
 
-        <x-field label="Waktu Selesai" name="ends_at" :required="true">
+        <x-field label="Waktu Selesai" for="sch-ea" name="ends_at" :required="true">
             <x-input id="sch-ea" type="time" name="ends_at" value="{{ old('ends_at', '08:30') }}" required />
         </x-field>
 
-        <x-field label="Ruang / Bengkel" name="room" :optional="true">
+        <x-field label="Ruang / Bengkel" for="sch-room" name="room" :optional="true">
             <x-input id="sch-room" name="room" value="{{ old('room') }}" placeholder="Contoh: Lab Komputer 1" />
         </x-field>
 

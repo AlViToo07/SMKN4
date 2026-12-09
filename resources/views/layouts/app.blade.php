@@ -6,7 +6,7 @@
     <title>@yield('title', 'SIMPJ') — SMKN 4</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-page text-n-900 antialiased min-h-screen flex flex-col">
+<body class="bg-page text-n-900 antialiased min-h-screen flex flex-col overflow-x-clip">
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-brand-700 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-surface focus:shadow-lg">
         Lewati ke konten utama
     </a>

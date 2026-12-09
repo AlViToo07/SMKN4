@@ -13,19 +13,19 @@
     <form method="POST" action="{{ route('admin.users.store') }}" class="space-y-4">
         @csrf
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <x-field label="Nama Lengkap" name="name" :required="true">
+            <x-field label="Nama Lengkap" for="u-name" name="name" :required="true">
                 <x-input id="u-name" name="name" placeholder="Nama lengkap pengguna" required />
             </x-field>
 
-            <x-field label="Email Login" name="email" :required="true">
+            <x-field label="Email Login" for="u-email" name="email" :required="true">
                 <x-input id="u-email" type="email" name="email" placeholder="nama@smkn4.sch.id" required />
             </x-field>
 
-            <x-field label="Kata Sandi Awal" name="password" :required="true">
+            <x-field label="Kata Sandi Awal" for="u-pass" name="password" :required="true">
                 <x-input id="u-pass" type="password" name="password" placeholder="Minimal 6 karakter" required />
             </x-field>
 
-            <x-field label="Hubungkan Profil Guru" name="teacher_id" :optional="true">
+            <x-field label="Hubungkan Profil Guru" for="u-teacher" name="teacher_id" :optional="true">
                 <x-select id="u-teacher" name="teacher_id">
                     <option value="">-- Tanpa Profil Guru --</option>
                     @foreach ($unlinkedTeachers as $t)

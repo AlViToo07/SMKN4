@@ -157,7 +157,7 @@
                                         requireNote: true,
                                         noteFieldName: 'validation_note',
                                         noteLabel: 'Catatan Revisi',
-                                        notePlaceholder: 'Contoh: Lengkapi uraian langkah praktik siswa pada bengkel...'
+                                        notePlaceholder: 'Contoh: Lengkapi uraian langkah praktik atau penugasan pada jurnal...'
                                     })">
                                     Kembalikan…
                                 </x-button>
