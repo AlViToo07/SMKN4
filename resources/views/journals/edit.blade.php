@@ -11,248 +11,295 @@
     $sAt = $journal?->starts_at ?? $schedule?->starts_at;
     $eAt = $journal?->ends_at ?? $schedule?->ends_at;
     $editable = $canEdit && (! $journal || $journal->isEditable());
-@endphp
+    $actualTeacher = $journal?->teacher ?? auth()->user()->teacher;
+    $isSelfTeacher = $actualTeacher && auth()->user()->teacher?->id === $actualTeacher->id;
 
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-    <div>
-        <a href="{{ route('journals.index', ['date' => $date->toDateString()]) }}" class="text-xs font-semibold text-indigo-600 hover:underline">&larr; Kembali ke daftar jurnal</a>
-        <h1 class="text-2xl font-bold text-slate-900 mt-1">
-            Jurnal: {{ $displayClass?->name }} — {{ $displaySubject?->name }}
-        </h1>
-        <p class="text-sm text-slate-500">
-            {{ $date->format('d M Y') }} &bull; Jam ke-{{ $pStart }}–{{ $pEnd }}
-            ({{ substr((string) $sAt, 0, 5) }}–{{ substr((string) $eAt, 0, 5) }})
-            &bull; Pelaksana: {{ ($journal?->teacher ?? $schedule?->teacher)?->name ?? 'Belum Ada Guru' }}
-        </p>
-    </div>
+    $currentSession = old('session_status', $journal?->session_status ?? ($schedule?->teacher_id ? 'held' : 'replaced'));
+    $isAbsentInitial = $currentSession === 'teacher_absent' || filled(old('absence_reason', $journal?->absence_reason));
+    $hasOptionalValues = filled(old('method', $journal?->method))
+        || filled(old('objective', $journal?->objective))
+        || filled(old('resources', $journal?->resources))
+        || filled(old('notes', $journal?->notes));
 
-    <div class="flex items-center gap-2">
-        @if (! $canEdit && $canValidate)
-            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">Mode Pemantauan</span>
-        @endif
-        @if ($journal)
-            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold
-                {{ $journal->status === 'validated' ? 'bg-emerald-100 text-emerald-800' : ($journal->status === 'signed' ? 'bg-indigo-100 text-indigo-800' : ($journal->status === 'returned' ? 'bg-rose-100 text-rose-800' : 'bg-slate-200 text-slate-700')) }}">
-                STATUS: {{ strtoupper($journal->status) }}
-            </span>
-        @endif
-    </div>
-</div>
-
-@if ($journal && $journal->status === 'returned' && $journal->validation_note)
-    <div class="mb-4 rounded-xl bg-rose-50 border border-rose-200 p-4 text-sm text-rose-900">
-        <div class="font-semibold">Jurnal Dikembalikan oleh {{ $journal->validator?->name ?? 'Admin/Waka' }}:</div>
-        <div class="mt-1">{{ $journal->validation_note }}</div>
-    </div>
-@endif
-
-@php
     $formAction = $journal
         ? route('journals.update', $journal)
         : route('journals.save', $schedule);
 @endphp
 
-<form method="POST" action="{{ $formAction }}" class="bg-white border border-slate-200 rounded-xl shadow-xs p-6 space-y-5 mb-6">
-    @csrf
-    @if ($journal)
-        @method('PUT')
-    @else
-        <input type="hidden" name="date" value="{{ $date->toDateString() }}">
-    @endif
-
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Status Sesi</label>
-            <select id="session_status" name="session_status" @disabled(! $editable) class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-50">
-                @foreach ($sessionStatuses as $key => $label)
-                    <option value="{{ $key }}" @selected(old('session_status', $journal?->session_status ?? ($schedule?->teacher_id ? 'held' : 'replaced')) === $key)>
-                        {{ $label }}
-                    </option>
-                @endforeach
-            </select>
-        </div>
-
-        <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Guru Pelaksana Aktual</label>
-            <select name="teacher_id" @disabled(! $editable) class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-50">
-                <option value="">-- Kosong (jika berhalangan tanpa pengganti) --</option>
-                @foreach ($teachers as $t)
-                    <option value="{{ $t->id }}" @selected(old('teacher_id', $journal?->teacher_id ?? $schedule?->teacher_id) == $t->id)>
-                        {{ $t->name }}
-                    </option>
-                @endforeach
-            </select>
-        </div>
-
-        <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Ruang Aktual (teks)</label>
-            <input type="text" name="room" value="{{ old('room', $journal?->room ?? $schedule?->room) }}" @disabled(! $editable)
-                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-50" placeholder="Contoh: Lab RPL 1">
-        </div>
-    </div>
-
-    <div id="absence-reason-wrap">
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Alasan Berhalangan (jika Guru Berhalangan)</label>
-        <select name="absence_reason" @disabled(! $editable) class="w-full md:w-1/3 rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-50">
-            <option value="">-- Pilih Alasan --</option>
-            @foreach ($absenceReasons as $key => $label)
-                <option value="{{ $key }}" @selected(old('absence_reason', $journal?->absence_reason) === $key)>{{ $label }}</option>
-            @endforeach
-        </select>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Materi / Topik Pembelajaran <span class="text-rose-500">*</span></label>
-            <input type="text" name="topic" value="{{ old('topic', $journal?->topic) }}" @disabled(! $editable)
-                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-50" placeholder="Materi pokok yang diajarkan">
-        </div>
-        <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Metode Pembelajaran (opsional)</label>
-            <input type="text" name="method" value="{{ old('method', $journal?->method) }}" @disabled(! $editable)
-                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-50" placeholder="Contoh: Praktik Bengkel / Diskusi">
-        </div>
-    </div>
-
-    <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Uraian Kegiatan <span class="text-rose-500">*</span></label>
-        <textarea name="activity" rows="4" @disabled(! $editable) class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-50"
-            placeholder="Uraikan kegiatan pembelajaran yang berlangsung...">{{ old('activity', $journal?->activity) }}</textarea>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Tujuan Pembelajaran (opsional)</label>
-            <textarea name="objective" rows="2" @disabled(! $editable) class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-50">{{ old('objective', $journal?->objective) }}</textarea>
-        </div>
-        <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Media / Sumber Belajar (opsional)</label>
-            <input type="text" name="resources" value="{{ old('resources', $journal?->resources) }}" @disabled(! $editable)
-                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-50">
-        </div>
-    </div>
-
-    <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Tambahan (opsional)</label>
-        <textarea name="notes" rows="2" @disabled(! $editable) class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-50">{{ old('notes', $journal?->notes) }}</textarea>
-    </div>
-
-    @if ($editable)
-        <div class="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2">
-            <button type="submit" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm font-semibold hover:bg-slate-100 cursor-pointer">
-                Simpan Draf
-            </button>
-            @if ($journal)
-                <button type="button"
-                    onclick="openConfirmModal({
-                        formId: 'sign-journal-form',
-                        title: 'Konfirmasi Pengesahan Jurnal',
-                        message: 'Anda akan mengesahkan jurnal {{ $displayClass?->name }} ({{ $displaySubject?->name }}). Setelah disahkan, jurnal menunggu validasi.',
-                        submitLabel: 'Sah',
-                        showNote: true,
-                        requireNote: {{ ($journal->teacher_id && auth()->user()->teacher?->id !== $journal->teacher_id) ? 'true' : 'false' }},
-                        noteFieldName: 'note'
-                    })"
-                    class="px-5 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 cursor-pointer">
-                    Sah
-                </button>
+<div class="max-w-3xl mx-auto {{ $editable ? 'pb-28 md:pb-12' : 'pb-10' }}">
+    <x-page-header
+        title="{{ $displayClass?->name }} — {{ $displaySubject?->name }}"
+        subtitle="{{ $date->translatedFormat('l, d F Y') }} · Jam ke-{{ $pStart }}–{{ $pEnd }} ({{ substr((string) $sAt, 0, 5) }}–{{ substr((string) $eAt, 0, 5) }})"
+        :backHref="route('journals.index', ['date' => $date->toDateString()])"
+        backLabel="Kembali ke daftar jurnal">
+        <x-slot:badge>
+            <x-journal-status :status="$journal?->status" />
+            @if (! $canEdit && $canValidate)
+                <x-status-badge tone="neutral" icon="eye">Mode Pemantauan</x-status-badge>
             @endif
-        </div>
+        </x-slot:badge>
+    </x-page-header>
+
+    {{-- Banner Dikembalikan untuk Revisi --}}
+    @if ($journal && $journal->status === 'returned' && $journal->validation_note)
+        <x-alert variant="warn" icon="uturn" title="Dikembalikan oleh {{ $journal->validator?->name ?? 'Waka Kurikulum / Kepala Sekolah' }}" class="mb-5">
+            {{ $journal->validation_note }}
+        </x-alert>
     @endif
-</form>
 
-@if ($journal && $editable)
-    <form id="sign-journal-form" method="POST" action="{{ route('journals.sign', $journal) }}" class="hidden">
+    {{-- Banner Mode Terkunci (Disahkan / Divalidasi) --}}
+    @if ($journal && ! $editable && ! ($journal->status === 'validated' && ! ($canRequestCorrection ?? false)))
+        <x-alert variant="info" icon="lock" title="{{ $journal->status === 'validated' ? 'Jurnal Divalidasi & Terkunci' : 'Jurnal Telah Disahkan (Menunggu Validasi)' }}" class="mb-5">
+            Isi jurnal bersifat hanya-baca dan telah tercatat dalam riwayat legalisir di bawah.
+        </x-alert>
+    @endif
+
+    <div data-offline-banner class="hidden mb-4">
+        <x-alert variant="warn" icon="cloud-off" title="Koneksi Internet Terputus">
+            Perubahan teks tetap tersimpan di perangkat Anda sampai koneksi pulih.
+        </x-alert>
+    </div>
+
+    {{-- Form Utama Jurnal --}}
+    <form id="journal-detail-form" method="POST" action="{{ $formAction }}" data-journal-form="{{ $journal ? 'edit_' . $journal->id : 'schedule_' . $schedule?->id }}" class="space-y-5 mb-6">
         @csrf
-        <input type="hidden" name="note" value="">
-        <input type="hidden" name="on_behalf" value="{{ ($journal->teacher_id && auth()->user()->teacher?->id !== $journal->teacher_id) ? '1' : '0' }}">
-    </form>
-@endif
+        @if ($journal)
+            @method('PUT')
+        @else
+            <input type="hidden" name="date" value="{{ $date->toDateString() }}">
+        @endif
 
-{{-- Panel Validasi untuk Admin / Waka ketika jurnal sudah disahkan guru --}}
-@if ($canValidate && $journal && $journal->status === 'signed')
-    <div class="bg-white border border-indigo-200 rounded-xl p-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-            <h3 class="font-semibold text-slate-900">Validasi Jurnal Pembelajaran</h3>
-            <p class="text-xs text-slate-600 mt-0.5">Jurnal telah disahkan oleh guru. Anda dapat memvalidasi untuk mengunci atau mengembalikan untuk revisi.</p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-            <button type="button"
-                onclick="openConfirmModal({
-                    formId: 'detail-validate-form',
-                    title: 'Validasi Jurnal',
-                    message: 'Validasi jurnal {{ $displayClass?->name }} ({{ $displaySubject?->name }})? Dokumen akan terkunci.',
-                    submitLabel: 'Validasi',
-                    showNote: true,
-                    requireNote: false,
-                    noteFieldName: 'validation_note'
-                })"
-                class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 cursor-pointer">
-                Validasi
-            </button>
-            <button type="button"
-                onclick="openConfirmModal({
-                    formId: 'detail-return-form',
-                    title: 'Kembalikan Jurnal ke Guru',
-                    message: 'Masukkan catatan revisi untuk dikembalikan ke guru.',
-                    submitLabel: 'Kembalikan',
-                    showNote: true,
-                    requireNote: true,
-                    noteFieldName: 'validation_note'
-                })"
-                class="px-4 py-2 rounded-lg bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 cursor-pointer">
-                Kembalikan
-            </button>
-        </div>
-        <form id="detail-validate-form" method="POST" action="{{ route('journals.validate', $journal) }}" class="hidden">
-            @csrf
-            <input type="hidden" name="decision" value="validate">
-            <input type="hidden" name="validation_note" value="">
-        </form>
-        <form id="detail-return-form" method="POST" action="{{ route('journals.validate', $journal) }}" class="hidden">
-            @csrf
-            <input type="hidden" name="decision" value="return">
-            <input type="hidden" name="validation_note" value="">
-        </form>
-    </div>
-@endif
+        <x-card title="Pelaksanaan &amp; Materi Pembelajaran">
+            <div class="space-y-4">
+                {{-- Guru Pelaksana Aktual WAJIB read-only (Pasal II, tanpa input teacher_id) --}}
+                <x-locked-teacher
+                    :teacher="$actualTeacher"
+                    :isSelf="$isSelfTeacher"
+                    helper="Tercatat sesuai akun guru pelaksana aktual dan tidak dapat diubah." />
 
-@if ($journal && $journal->status === 'validated')
-    <div class="bg-white border border-amber-200 rounded-xl p-5 mb-6">
-        <h3 class="font-semibold text-slate-900">Jurnal Tervalidasi &amp; Terkunci</h3>
-        <p class="text-xs text-slate-600 mt-1">Divalidasi oleh {{ $journal->validator?->name }} pada {{ $journal->validated_at?->format('d M Y H:i') }}. Ajukan koreksi jika perlu mengubah isi.</p>
-        <form method="POST" action="{{ route('corrections.store') }}" class="mt-3 flex flex-col sm:flex-row gap-2">
-            @csrf
-            <input type="hidden" name="document_type" value="teacher_journal">
-            <input type="hidden" name="document_id" value="{{ $journal->id }}">
-            <input type="text" name="reason" required placeholder="Alasan permintaan koreksi..." class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            <button type="submit" class="px-4 py-2 rounded-lg bg-amber-600 text-white text-sm font-semibold cursor-pointer">Ajukan Koreksi</button>
-        </form>
-    </div>
-@endif
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <x-field label="Status Sesi" name="session_status" :required="$editable">
+                        <x-select id="session_status" name="session_status" :disabled="! $editable">
+                            @foreach ($sessionStatuses as $key => $label)
+                                <option value="{{ $key }}" @selected($currentSession === $key)>
+                                    {{ $label }}
+                                </option>
+                            @endforeach
+                        </x-select>
+                    </x-field>
 
-@if ($journal)
-    <div class="bg-white border border-slate-200 rounded-xl p-5">
-        <h3 class="font-semibold text-slate-900 mb-3">Riwayat Legalisir (Signoff Logs)</h3>
-        <div class="space-y-2 text-xs">
-            @forelse ($journal->signoffLogs as $log)
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-2">
-                    <div>
-                        <span class="font-semibold text-slate-800">{{ $log->name_snapshot }}</span>
-                        <span class="text-slate-500">({{ $log->role }})</span>
-                        &mdash; <span class="font-semibold text-indigo-700">{{ $log->action }}</span>
-                        @if ($log->note)
-                            <span class="text-slate-600">: "{{ $log->note }}"</span>
-                        @endif
-                    </div>
-                    <div class="text-slate-400 font-mono">
-                        {{ $log->created_at->format('d M Y H:i') }} &bull; {{ substr($log->content_hash, 0, 12) }}...
-                    </div>
+                    <x-field label="Ruang / Bengkel / Lab Aktual" name="room" :optional="true">
+                        <x-input id="room" name="room" value="{{ old('room', $journal?->room ?? $schedule?->room) }}" :disabled="! $editable" placeholder="Contoh: Lab Komputer 1" />
+                    </x-field>
                 </div>
-            @empty
-                <div class="text-slate-400">Belum ada log pengesahan untuk jurnal ini.</div>
-            @endforelse
-        </div>
-    </div>
-@endif
+
+                <div id="absence-reason-wrap" class="{{ $isAbsentInitial ? '' : 'hidden' }} rounded-[12px] border border-warn-100 bg-warn-50 p-4">
+                    <x-field label="Alasan Guru Berhalangan" name="absence_reason" :required="$editable">
+                        <x-select id="absence_reason" name="absence_reason" :disabled="! $editable">
+                            <option value="">-- Pilih Alasan Berhalangan --</option>
+                            @foreach ($absenceReasons as $key => $label)
+                                <option value="{{ $key }}" @selected(old('absence_reason', $journal?->absence_reason) === $key)>{{ $label }}</option>
+                            @endforeach
+                        </x-select>
+                    </x-field>
+                </div>
+
+                <x-field label="Materi / Topik Pembelajaran" name="topic" :required="$editable">
+                    <x-input id="topic" name="topic" value="{{ old('topic', $journal?->topic) }}" :disabled="! $editable" placeholder="Materi pokok yang diajarkan" />
+                </x-field>
+
+                <x-field label="Uraian Kegiatan Pembelajaran" name="activity" :required="$editable">
+                    <x-textarea id="activity" name="activity" rows="4" :disabled="! $editable" placeholder="Uraikan kegiatan pembelajaran yang berlangsung...">{{ old('activity', $journal?->activity) }}</x-textarea>
+                </x-field>
+
+                <details class="rounded-[12px] border border-n-200 bg-n-50/70" @if($hasOptionalValues || ! $editable) open @endif>
+                    <summary class="min-h-11 px-4 py-3 flex items-center justify-between gap-2 text-xs font-semibold text-n-800 cursor-pointer hover:bg-n-100/70 rounded-[12px]">
+                        <span>Detail Tambahan Pembelajaran (Metode, Tujuan, Media, Catatan)</span>
+                        <x-icon name="chev-down" class="size-4 text-n-600" />
+                    </summary>
+                    <div class="p-4 pt-2 space-y-4 border-t border-n-200">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <x-field label="Metode Pembelajaran" name="method" :optional="true">
+                                <x-input id="method" name="method" value="{{ old('method', $journal?->method) }}" :disabled="! $editable" placeholder="Contoh: Praktik Bengkel / Diskusi" />
+                            </x-field>
+
+                            <x-field label="Media / Sumber Belajar" name="resources" :optional="true">
+                                <x-input id="resources" name="resources" value="{{ old('resources', $journal?->resources) }}" :disabled="! $editable" />
+                            </x-field>
+                        </div>
+
+                        <x-field label="Tujuan Pembelajaran" name="objective" :optional="true">
+                            <x-textarea id="objective" name="objective" rows="2" :disabled="! $editable">{{ old('objective', $journal?->objective) }}</x-textarea>
+                        </x-field>
+
+                        <x-field label="Catatan Tambahan" name="notes" :optional="true">
+                            <x-textarea id="notes" name="notes" rows="2" :disabled="! $editable">{{ old('notes', $journal?->notes) }}</x-textarea>
+                        </x-field>
+                    </div>
+                </details>
+            </div>
+        </x-card>
+
+        @if ($editable)
+            <div class="sticky bottom-16 md:bottom-0 z-20 rounded-[14px] border border-n-200 bg-surface/95 backdrop-blur-sm px-4 py-3 shadow-[var(--shadow-elevated)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2 text-xs text-n-500">
+                    <x-icon name="save" class="size-4 text-n-500" />
+                    <span data-autosave-status>{{ $journal ? 'Simpan perubahan draf terlebih dahulu sebelum mengesahkan' : 'Simpan draf untuk memunculkan tombol pengesahan' }}</span>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-end gap-2.5">
+                    <x-button type="submit" variant="secondary" icon="save">
+                        Simpan Draf
+                    </x-button>
+
+                    @if ($journal)
+                        <x-button type="button" variant="primary" icon="doc-check"
+                            onclick="openConfirmModal({
+                                formId: 'sign-journal-form',
+                                title: '{{ $journal->status === 'returned' ? 'Konfirmasi Sahkan Ulang Jurnal' : 'Konfirmasi Pengesahan Jurnal' }}',
+                                summary: '{{ $displayClass?->name }} — {{ $displaySubject?->name }} ({{ $date->format('d M Y') }})',
+                                message: 'Setelah disahkan, jurnal terkunci dan diteruskan ke antrean validasi Waka Kurikulum / Kepala Sekolah.',
+                                submitLabel: '{{ $journal->status === 'returned' ? 'Ya, Sahkan Ulang' : 'Ya, Sah' }}',
+                                variant: 'brand',
+                                legalMode: true,
+                                showNote: true,
+                                requireNote: {{ ($journal->teacher_id && auth()->user()->teacher?->id !== $journal->teacher_id) ? 'true' : 'false' }},
+                                noteFieldName: 'note',
+                                noteLabel: 'Catatan Pengesahan (Opsional)'
+                            })">
+                            {{ $journal->status === 'returned' ? 'Sahkan Ulang' : 'Sah' }}
+                        </x-button>
+                    @endif
+                </div>
+            </div>
+        @endif
+    </form>
+
+    @if ($journal && $editable)
+        <form id="sign-journal-form" method="POST" action="{{ route('journals.sign', $journal) }}" class="hidden">
+            @csrf
+            <input type="hidden" name="note" value="">
+            <input type="hidden" name="on_behalf" value="{{ ($journal->teacher_id && auth()->user()->teacher?->id !== $journal->teacher_id) ? '1' : '0' }}">
+        </form>
+    @endif
+
+    {{-- Panel Validasi untuk Waka Kurikulum / Kepala Sekolah --}}
+    @if ($canValidate && $journal && $journal->status === 'signed')
+        <x-card class="mb-6 border-brand-200 bg-brand-50/40" title="Validasi Jurnal Pembelajaran" subtitle="Periksa kelengkapan materi dan kegiatan sebelum memvalidasi atau mengembalikan ke guru.">
+            <div class="flex flex-wrap items-center justify-end gap-2.5">
+                <x-button type="button" variant="danger-outline" icon="uturn"
+                    onclick="openConfirmModal({
+                        formId: 'detail-return-form',
+                        title: 'Kembalikan Jurnal ke Guru',
+                        summary: '{{ $displayClass?->name }} — {{ $displaySubject?->name }} ({{ $journal->teacher?->name }})',
+                        message: 'Jurnal akan dikembalikan ke guru untuk dilengkapi. Catatan revisi wajib diisi.',
+                        submitLabel: 'Kembalikan ke Guru',
+                        variant: 'danger',
+                        showNote: true,
+                        requireNote: true,
+                        noteFieldName: 'validation_note',
+                        noteLabel: 'Catatan Revisi',
+                        notePlaceholder: 'Tuliskan bagian yang perlu diperbaiki atau dilengkapi...'
+                    })">
+                    Kembalikan…
+                </x-button>
+
+                <x-button type="button" variant="success" icon="shield-check"
+                    onclick="openConfirmModal({
+                        formId: 'detail-validate-form',
+                        title: 'Validasi & Kunci Jurnal',
+                        summary: '{{ $displayClass?->name }} — {{ $displaySubject?->name }} ({{ $journal->teacher?->name }})',
+                        message: 'Jurnal akan divalidasi sebagai arsip resmi dan dikunci permanen.',
+                        submitLabel: 'Ya, Validasi Jurnal',
+                        variant: 'ok',
+                        showNote: true,
+                        requireNote: false,
+                        noteFieldName: 'validation_note',
+                        noteLabel: 'Catatan Validasi (Opsional)'
+                    })">
+                    Validasi…
+                </x-button>
+            </div>
+
+            <form id="detail-validate-form" method="POST" action="{{ route('journals.validate', $journal) }}" class="hidden">
+                @csrf
+                <input type="hidden" name="decision" value="validate">
+                <input type="hidden" name="validation_note" value="">
+            </form>
+            <form id="detail-return-form" method="POST" action="{{ route('journals.validate', $journal) }}" class="hidden">
+                @csrf
+                <input type="hidden" name="decision" value="return">
+                <input type="hidden" name="validation_note" value="">
+            </form>
+        </x-card>
+    @endif
+
+    {{-- Banner Tervalidasi & Terkunci (non-pemilik koreksi) --}}
+    @if ($journal && $journal->status === 'validated' && ! ($canRequestCorrection ?? false))
+        <x-alert variant="ok" icon="shield-check" title="Jurnal Tervalidasi &amp; Terkunci" class="mb-6">
+            Telah divalidasi oleh <strong>{{ $journal->validator?->name ?? 'Waka Kurikulum / Kepala Sekolah' }}</strong> pada {{ $journal->validated_at?->format('d M Y H:i') }}.
+            @if ($journal->validation_note)
+                <div class="mt-1 font-medium">Catatan: "{{ $journal->validation_note }}"</div>
+            @endif
+        </x-alert>
+    @endif
+
+    {{-- Panel Ajukan Koreksi (KHUSUS Guru Pemilik Jurnal Berstatus Disahkan / Divalidasi) --}}
+    @if ($journal && ($canRequestCorrection ?? false))
+        @php($pendingCorrection = $journal->correctionRequests->firstWhere('status', 'pending'))
+        <x-card class="mb-6 border-warn-100" title="{{ $journal->status === 'validated' ? 'Jurnal Tervalidasi & Terkunci' : 'Jurnal Disahkan & Menunggu Validasi' }}">
+            <div class="space-y-4">
+                @if ($journal->status === 'validated')
+                    <p class="text-xs text-n-600">
+                        Divalidasi oleh <strong>{{ $journal->validator?->name }}</strong> pada {{ $journal->validated_at?->format('d M Y H:i') }}.
+                    </p>
+                @endif
+
+                @if ($pendingCorrection)
+                    <x-alert variant="warn" icon="clock" title="Permintaan Koreksi Sedang Ditinjau Waka Kurikulum">
+                        Alasan Anda: "{{ $pendingCorrection->reason }}"
+                    </x-alert>
+                @else
+                    <p class="text-xs sm:text-sm text-n-600 leading-relaxed">
+                        Apabila terdapat kekeliruan pengisian pada jurnal terkunci ini, ajukan permintaan pembukaan kembali kepada <strong>Waka Kurikulum</strong>.
+                    </p>
+                    <form method="POST" action="{{ route('corrections.store') }}" class="space-y-3">
+                        @csrf
+                        <input type="hidden" name="document_type" value="teacher_journal">
+                        <input type="hidden" name="document_id" value="{{ $journal->id }}">
+                        <x-field label="Alasan Permintaan Koreksi" name="reason" :required="true">
+                            <x-input id="reason" name="reason" required placeholder="Jelaskan bagian yang keliru dan perlu diperbaiki..." />
+                        </x-field>
+                        <div class="flex justify-end">
+                            <x-button type="submit" variant="warn" icon="uturn">
+                                Ajukan Koreksi ke Kurikulum
+                            </x-button>
+                        </div>
+                    </form>
+                @endif
+            </div>
+        </x-card>
+    @endif
+
+    {{-- Riwayat Legalisir Append-Only --}}
+    @if ($journal)
+        <x-card title="Riwayat Legalisir (Audit Trail)" subtitle="Catatan bersifat append-only (hanya-baca) dengan sidik jari SHA-256.">
+            <x-timeline :logs="$journal->signoffLogs" />
+        </x-card>
+    @endif
+</div>
+
+<script>
+    (function () {
+        const sessionSelect = document.getElementById('session_status');
+        const absenceWrap = document.getElementById('absence-reason-wrap');
+        if (sessionSelect && absenceWrap) {
+            const sync = () => {
+                absenceWrap.classList.toggle('hidden', sessionSelect.value !== 'teacher_absent');
+            };
+            sessionSelect.addEventListener('change', sync);
+            sync();
+        }
+    })();
+</script>
 @endsection

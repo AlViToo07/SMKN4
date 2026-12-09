@@ -3,182 +3,267 @@
 @section('title', 'Jurnal Pembelajaran Guru')
 
 @section('content')
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-    <div>
-        <h1 class="text-2xl font-bold text-slate-900">Jurnal Pembelajaran Guru</h1>
-        <p class="text-sm text-slate-500">
-            @if ($isTeacher)
-                Buat jurnal baru atau lengkapi jurnal dari jadwal blok pada tanggal terpilih.
-            @else
-                Mode pemantauan jurnal pembelajaran (Admin/Waka memantau dan memvalidasi jurnal yang disahkan guru).
-            @endif
-        </p>
-    </div>
+@php
+    $actionItems = $isTeacher
+        ? $schedules->filter(fn ($s) => $s->todayJournal === null || $s->todayJournal->status === 'returned')
+        : collect();
+    $unfilledCount = $schedules->filter(fn ($s) => $s->todayJournal === null)->count();
+@endphp
 
-    <div class="flex flex-wrap items-center gap-2">
+<x-page-header
+    title="Jurnal Pembelajaran Guru"
+    subtitle="{{ $isTeacher ? 'Buat jurnal baru atau lengkapi jurnal dari jadwal blok pada tanggal terpilih.' : 'Mode pemantauan jurnal pembelajaran (Waka Kurikulum dan Kepala Sekolah memantau serta memvalidasi jurnal).' }}">
+    <x-slot:actions>
         @if ($isTeacher)
-            <a href="{{ route('journals.create', ['date' => $date->toDateString()]) }}"
-                class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">
-                + Buat Jurnal Baru
-            </a>
+            <x-button variant="primary" :href="route('journals.create', ['date' => $date->toDateString()])" icon="plus">
+                Buat Jurnal Baru
+            </x-button>
         @endif
         @if ($canMonitorAll)
-            <a href="{{ route('journals.validation') }}"
-                class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700">
+            <x-button variant="success" :href="route('journals.validation')" icon="shield-check">
                 Antrean Validasi
-            </a>
+            </x-button>
         @endif
+    </x-slot:actions>
+</x-page-header>
 
-        <form method="GET" action="{{ route('journals.index') }}" class="flex flex-wrap items-center gap-2">
+<x-filter-bar>
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <form method="GET" action="{{ route('journals.index') }}" class="flex flex-wrap items-center gap-2.5">
             @if ($canMonitorAll)
-                <select name="scope" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                <label for="scope-select" class="sr-only">Cakupan jadwal</label>
+                <x-select id="scope-select" name="scope" class="!w-auto">
                     <option value="all" @selected($scope === 'all')>Semua Jadwal</option>
                     @if ($isTeacher)
                         <option value="mine" @selected($scope === 'mine')>Jadwal Saya</option>
                     @endif
-                </select>
+                </x-select>
             @endif
-            <input type="date" name="date" value="{{ $date->toDateString() }}" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-            <button type="submit" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-medium cursor-pointer">Tampilkan</button>
+            <label for="journal-filter-date" class="sr-only">Tanggal jadwal</label>
+            <x-input id="journal-filter-date" type="date" name="date" value="{{ $date->toDateString() }}" class="!w-auto" />
+            <x-button type="submit" variant="secondary" icon="calendar">Tampilkan</x-button>
         </form>
+
+        @if ($isEffectiveDay && $schedules->isNotEmpty())
+            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter status cepat">
+                <button type="button" data-status-filter="all" class="min-h-9 rounded-full px-3 py-1 text-xs font-semibold bg-brand-700 text-surface cursor-pointer">
+                    Semua ({{ $schedules->count() }})
+                </button>
+                <button type="button" data-status-filter="empty" class="min-h-9 rounded-full px-3 py-1 text-xs font-semibold bg-n-100 text-n-700 hover:bg-n-200 cursor-pointer">
+                    Belum Diisi ({{ $unfilledCount }})
+                </button>
+                <button type="button" data-status-filter="draft" class="min-h-9 rounded-full px-3 py-1 text-xs font-semibold bg-n-100 text-n-700 hover:bg-n-200 cursor-pointer">
+                    Draf
+                </button>
+                <button type="button" data-status-filter="returned" class="min-h-9 rounded-full px-3 py-1 text-xs font-semibold bg-n-100 text-n-700 hover:bg-n-200 cursor-pointer">
+                    Dikembalikan
+                </button>
+                <button type="button" data-status-filter="signed" class="min-h-9 rounded-full px-3 py-1 text-xs font-semibold bg-n-100 text-n-700 hover:bg-n-200 cursor-pointer">
+                    Disahkan
+                </button>
+                <button type="button" data-status-filter="validated" class="min-h-9 rounded-full px-3 py-1 text-xs font-semibold bg-n-100 text-n-700 hover:bg-n-200 cursor-pointer">
+                    Divalidasi
+                </button>
+            </div>
+        @endif
     </div>
-</div>
+</x-filter-bar>
 
 @if (! $isEffectiveDay)
-    <div class="rounded-xl bg-amber-50 border border-amber-200 p-6 text-amber-900">
-        Tanggal {{ $date->format('d M Y') }} bukan hari efektif ({{ $holiday ? $holiday->type . ': ' . $holiday->note : 'Akhir Pekan' }}).
-    </div>
+    <x-alert variant="warn" icon="calendar" title="Hari Non-Efektif / Akhir Pekan">
+        Tanggal <strong>{{ $date->format('d M Y') }}</strong> bukan hari efektif KBM ({{ $holiday ? ucfirst($holiday->type) . ($holiday->note ? ': ' . $holiday->note : '') : 'Akhir Pekan' }}).
+    </x-alert>
 @else
-    <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden mb-6">
-        <div class="px-5 py-3 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
-            Jadwal Blok Terjadwal
-        </div>
-        <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-200 text-sm">
-                <thead class="bg-slate-50 text-xs uppercase text-slate-600">
-                    <tr>
-                        <th class="px-4 py-3 text-left">Jam / Waktu</th>
-                        <th class="px-4 py-3 text-left">Rombel</th>
-                        <th class="px-4 py-3 text-left">Mapel</th>
-                        <th class="px-4 py-3 text-left">Guru Jadwal</th>
-                        <th class="px-4 py-3 text-left">Sesi</th>
-                        <th class="px-4 py-3 text-left">Status Jurnal</th>
-                        <th class="px-4 py-3 text-right">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @forelse ($schedules as $sch)
-                        @php($j = $sch->todayJournal)
-                        <tr>
-                            <td class="px-4 py-3 font-medium">
-                                {{ $sch->periodLabel() }}
-                                <div class="text-xs text-slate-400">{{ substr($sch->starts_at, 0, 5) }}–{{ substr($sch->ends_at, 0, 5) }}</div>
-                            </td>
-                            <td class="px-4 py-3 font-semibold text-slate-900">{{ $sch->classGroup->name }}</td>
-                            <td class="px-4 py-3">{{ $sch->subject->name }}</td>
-                            <td class="px-4 py-3">
-                                @if ($sch->teacher)
-                                    {{ $sch->teacher->name }}
-                                @else
-                                    <span class="px-2 py-0.5 rounded text-xs font-semibold bg-rose-100 text-rose-700">BELUM ADA GURU</span>
-                                @endif
-                            </td>
-                            <td class="px-4 py-3 text-xs">
-                                {{ $j ? (\App\Models\TeacherJournal::SESSION_STATUSES[$j->session_status] ?? $j->session_status) : '—' }}
-                            </td>
-                            <td class="px-4 py-3">
-                                @if ($j)
-                                    <span class="inline-flex px-2 py-0.5 rounded text-xs font-semibold
-                                        {{ $j->status === 'validated' ? 'bg-emerald-100 text-emerald-800' : ($j->status === 'signed' ? 'bg-indigo-100 text-indigo-800' : ($j->status === 'returned' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700')) }}">
-                                        {{ strtoupper($j->status) }}
-                                    </span>
-                                @else
-                                    <span class="text-xs text-slate-400">Belum Diisi</span>
-                                @endif
-                            </td>
-                            <td class="px-4 py-3 text-right">
-                                @if ($j)
-                                    <a href="{{ route('journals.show', $j) }}"
-                                        class="inline-flex px-3 py-1.5 rounded-lg {{ $j->status === 'signed' && $canMonitorAll ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100' }} text-xs font-semibold">
-                                        @if ($isTeacher && $j->isEditable() && ($j->teacher_id === auth()->user()->teacher?->id || $sch->teacher_id === auth()->user()->teacher?->id))
-                                            Edit Jurnal
-                                        @elseif ($canMonitorAll && $j->status === 'signed')
-                                            Pantau &amp; Validasi
-                                        @else
-                                            Pantau / Lihat
-                                        @endif
-                                    </a>
-                                @elseif ($isTeacher)
-                                    <a href="{{ route('journals.edit', ['schedule' => $sch->id, 'date' => $date->toDateString()]) }}"
-                                        class="inline-flex px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100">
-                                        Isi Jurnal
-                                    </a>
-                                @else
-                                    <span class="text-xs text-slate-400">Menunggu Guru</span>
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="7" class="px-4 py-8 text-center text-slate-500">Tidak ada jadwal aktif pada tanggal ini.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    @if ($standaloneJournals->isNotEmpty())
-        <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
-            <div class="px-5 py-3 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
-                Jurnal Tambahan / Di Luar Jadwal Tetap
+    {{-- Sorotan Jadwal Belum Diisi / Perlu Revisi --}}
+    @if ($isTeacher && $actionItems->isNotEmpty())
+        <x-alert variant="brand" icon="clock" title="{{ $actionItems->count() }} Jadwal Belum Diisi atau Perlu Tindakan" class="mb-5">
+            Segera lengkapi dan sahkan jurnal untuk jadwal berikut pada tanggal {{ $date->format('d M Y') }}:
+            <div class="mt-2 flex flex-wrap gap-2">
+                @foreach ($actionItems as $item)
+                    @php($itemJournal = $item->todayJournal)
+                    <a href="{{ $itemJournal ? route('journals.show', $itemJournal) : route('journals.edit', ['schedule' => $item->id, 'date' => $date->toDateString()]) }}"
+                        class="inline-flex items-center gap-1.5 rounded-full bg-surface border border-brand-200 px-3 py-1 text-xs font-semibold text-brand-800 hover:bg-brand-100">
+                        <span>{{ $item->classGroup->name }} ({{ $item->periodLabel() }})</span>
+                        <span class="text-[11px] text-n-500">{{ $itemJournal?->status === 'returned' ? '· Revisi' : '· Belum diisi' }}</span>
+                    </a>
+                @endforeach
             </div>
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-200 text-sm">
-                    <thead class="bg-slate-50 text-xs uppercase text-slate-600">
+        </x-alert>
+    @endif
+
+    {{-- Daftar Jadwal Blok Terjadwal --}}
+    <x-card title="Jadwal Blok Terjadwal" subtitle="{{ $date->translatedFormat('l, d F Y') }}" :padding="false" class="mb-6">
+        @if ($schedules->isEmpty())
+            <x-empty-state icon="book" title="Tidak ada jadwal blok aktif pada tanggal ini" description="Anda tetap dapat mencatat pembelajaran di luar jadwal blok melalui tombol Buat Jurnal Baru." />
+        @else
+            {{-- Mobile Cards --}}
+            <div class="divide-y divide-n-200 md:hidden">
+                @foreach ($schedules as $sch)
+                    @php($j = $sch->todayJournal)
+                    @php($rowStatus = $j?->status ?? 'empty')
+                    <div data-journal-row data-status="{{ $rowStatus }}" class="p-4 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="text-xs font-semibold text-brand-700 num-tabular">{{ $sch->periodLabel() }} ({{ substr($sch->starts_at, 0, 5) }}–{{ substr($sch->ends_at, 0, 5) }})</div>
+                                <div class="text-base font-bold text-n-900">{{ $sch->classGroup->name }} &bull; {{ $sch->subject->name }}</div>
+                                <div class="text-xs text-n-500">Pengampu: {{ $sch->teacher?->name ?? 'Belum Ada Guru' }}</div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <x-journal-status :status="$j?->status" />
+                            @if ($j)
+                                <x-session-status :status="$j->session_status" :reason="$j->absence_reason" />
+                            @elseif (! $sch->teacher)
+                                <x-status-badge tone="danger" icon="warn">Tanpa Guru</x-status-badge>
+                            @endif
+                        </div>
+
+                        @if ($j)
+                            @php($canOwnerEdit = $isTeacher && $j->isEditable() && ($j->teacher_id === auth()->user()->teacher?->id || $sch->teacher_id === auth()->user()->teacher?->id))
+                            <x-button :variant="$canOwnerEdit ? ($j->status === 'returned' ? 'warn' : 'secondary') : ($canMonitorAll && $j->status === 'signed' ? 'success' : 'ghost')" :href="route('journals.show', $j)" class="w-full">
+                                {{ $canOwnerEdit ? ($j->status === 'returned' ? 'Revisi Jurnal' : 'Lanjutkan Draf') : ($canMonitorAll && $j->status === 'signed' ? 'Pantau & Validasi' : 'Lihat Detail') }}
+                            </x-button>
+                        @elseif ($isTeacher)
+                            <x-button variant="primary" :href="route('journals.edit', ['schedule' => $sch->id, 'date' => $date->toDateString()])" class="w-full" icon="plus">
+                                Isi Jurnal
+                            </x-button>
+                        @else
+                            <div class="text-xs text-n-500 font-medium">Menunggu pengisian oleh guru.</div>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+
+            {{-- Desktop Table --}}
+            <div class="hidden md:block overflow-x-auto">
+                <table class="min-w-full divide-y divide-n-200 text-sm text-left">
+                    <thead class="bg-n-50 text-xs font-semibold uppercase tracking-wide text-n-600">
                         <tr>
-                            <th class="px-4 py-3 text-left">Jam / Waktu</th>
-                            <th class="px-4 py-3 text-left">Rombel</th>
-                            <th class="px-4 py-3 text-left">Mapel</th>
-                            <th class="px-4 py-3 text-left">Guru Pelaksana</th>
-                            <th class="px-4 py-3 text-left">Status Jurnal</th>
-                            <th class="px-4 py-3 text-right">Aksi</th>
+                            <th scope="col" class="px-5 py-3">Jam / Waktu</th>
+                            <th scope="col" class="px-5 py-3">Rombel</th>
+                            <th scope="col" class="px-5 py-3">Mapel</th>
+                            <th scope="col" class="px-5 py-3">Guru Jadwal</th>
+                            <th scope="col" class="px-5 py-3">Sesi</th>
+                            <th scope="col" class="px-5 py-3">Status Jurnal</th>
+                            <th scope="col" class="px-5 py-3 text-right">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        @foreach ($standaloneJournals as $j)
-                            <tr>
-                                <td class="px-4 py-3 font-medium">
-                                    Jam ke-{{ $j->period_start }}–{{ $j->period_end }}
-                                    <div class="text-xs text-slate-400">{{ substr($j->starts_at, 0, 5) }}–{{ substr($j->ends_at, 0, 5) }}</div>
+                    <tbody class="divide-y divide-n-200">
+                        @foreach ($schedules as $sch)
+                            @php($j = $sch->todayJournal)
+                            @php($rowStatus = $j?->status ?? 'empty')
+                            <tr data-journal-row data-status="{{ $rowStatus }}" class="hover:bg-n-50/70 transition-colors">
+                                <td class="px-5 py-3.5 num-tabular">
+                                    <div class="font-semibold text-n-900">{{ $sch->periodLabel() }}</div>
+                                    <div class="text-xs text-n-500">{{ substr($sch->starts_at, 0, 5) }}–{{ substr($sch->ends_at, 0, 5) }}</div>
                                 </td>
-                                <td class="px-4 py-3 font-semibold text-slate-900">{{ $j->classGroup->name }}</td>
-                                <td class="px-4 py-3">{{ $j->subject->name }}</td>
-                                <td class="px-4 py-3">{{ $j->teacher?->name ?? '—' }}</td>
-                                <td class="px-4 py-3">
-                                    <span class="inline-flex px-2 py-0.5 rounded text-xs font-semibold
-                                        {{ $j->status === 'validated' ? 'bg-emerald-100 text-emerald-800' : ($j->status === 'signed' ? 'bg-indigo-100 text-indigo-800' : ($j->status === 'returned' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700')) }}">
-                                        {{ strtoupper($j->status) }}
-                                    </span>
+                                <td class="px-5 py-3.5 font-semibold text-n-900">{{ $sch->classGroup->name }}</td>
+                                <td class="px-5 py-3.5 text-n-800">{{ $sch->subject->name }}</td>
+                                <td class="px-5 py-3.5">
+                                    @if ($sch->teacher)
+                                        <span class="text-n-800">{{ $sch->teacher->name }}</span>
+                                    @else
+                                        <x-status-badge tone="danger" icon="warn">Tanpa Guru</x-status-badge>
+                                    @endif
                                 </td>
-                                <td class="px-4 py-3 text-right">
-                                    <a href="{{ route('journals.show', $j) }}"
-                                        class="inline-flex px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100">
-                                        @if ($isTeacher && $j->isEditable() && $j->teacher_id === auth()->user()->teacher?->id)
-                                            Edit Jurnal
-                                        @elseif ($canMonitorAll && $j->status === 'signed')
-                                            Pantau &amp; Validasi
-                                        @else
-                                            Pantau / Lihat
-                                        @endif
-                                    </a>
+                                <td class="px-5 py-3.5">
+                                    @if ($j)
+                                        <x-session-status :status="$j->session_status" :reason="$j->absence_reason" />
+                                    @else
+                                        <span class="text-xs text-n-400">—</span>
+                                    @endif
+                                </td>
+                                <td class="px-5 py-3.5">
+                                    <x-journal-status :status="$j?->status" />
+                                </td>
+                                <td class="px-5 py-3.5 text-right">
+                                    @if ($j)
+                                        @php($canOwnerEdit = $isTeacher && $j->isEditable() && ($j->teacher_id === auth()->user()->teacher?->id || $sch->teacher_id === auth()->user()->teacher?->id))
+                                        <x-button size="sm" :variant="$canOwnerEdit ? ($j->status === 'returned' ? 'warn' : 'secondary') : ($canMonitorAll && $j->status === 'signed' ? 'success' : 'ghost')" :href="route('journals.show', $j)">
+                                            {{ $canOwnerEdit ? ($j->status === 'returned' ? 'Revisi Jurnal' : 'Edit Draf') : ($canMonitorAll && $j->status === 'signed' ? 'Pantau & Validasi' : 'Pantau / Lihat') }}
+                                        </x-button>
+                                    @elseif ($isTeacher)
+                                        <x-button size="sm" variant="primary" :href="route('journals.edit', ['schedule' => $sch->id, 'date' => $date->toDateString()])">
+                                            Isi Jurnal
+                                        </x-button>
+                                    @else
+                                        <span class="text-xs text-n-500">Menunggu Guru</span>
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
-        </div>
+        @endif
+    </x-card>
+
+    {{-- Jurnal Mandiri / Di Luar Jadwal Tetap --}}
+    @if ($standaloneJournals->isNotEmpty())
+        <x-card title="Jurnal Mandiri / Di Luar Jadwal Tetap" subtitle="Jurnal pembelajaran tambahan atau pengganti pada tanggal terpilih." :padding="false">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-n-200 text-sm text-left">
+                    <thead class="bg-n-50 text-xs font-semibold uppercase tracking-wide text-n-600">
+                        <tr>
+                            <th scope="col" class="px-5 py-3">Jam / Waktu</th>
+                            <th scope="col" class="px-5 py-3">Rombel</th>
+                            <th scope="col" class="px-5 py-3">Mapel</th>
+                            <th scope="col" class="px-5 py-3">Guru Pelaksana</th>
+                            <th scope="col" class="px-5 py-3">Status</th>
+                            <th scope="col" class="px-5 py-3 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-n-200">
+                        @foreach ($standaloneJournals as $j)
+                            @php($canOwnerEdit = $isTeacher && $j->isEditable() && $j->teacher_id === auth()->user()->teacher?->id)
+                            <tr class="hover:bg-n-50/70 transition-colors">
+                                <td class="px-5 py-3.5 num-tabular">
+                                    <div class="font-semibold text-n-900">Jam ke-{{ $j->period_start }}–{{ $j->period_end }}</div>
+                                    <div class="text-xs text-n-500">{{ substr($j->starts_at, 0, 5) }}–{{ substr($j->ends_at, 0, 5) }}</div>
+                                </td>
+                                <td class="px-5 py-3.5 font-semibold text-n-900">{{ $j->classGroup->name }}</td>
+                                <td class="px-5 py-3.5 text-n-800">{{ $j->subject->name }}</td>
+                                <td class="px-5 py-3.5 text-n-800">{{ $j->teacher?->name ?? '—' }}</td>
+                                <td class="px-5 py-3.5">
+                                    <x-journal-status :status="$j->status" />
+                                </td>
+                                <td class="px-5 py-3.5 text-right">
+                                    <x-button size="sm" :variant="$canOwnerEdit ? 'secondary' : ($canMonitorAll && $j->status === 'signed' ? 'success' : 'ghost')" :href="route('journals.show', $j)">
+                                        {{ $canOwnerEdit ? ($j->status === 'returned' ? 'Revisi Jurnal' : 'Edit Jurnal') : ($canMonitorAll && $j->status === 'signed' ? 'Pantau & Validasi' : 'Pantau / Lihat') }}
+                                    </x-button>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </x-card>
     @endif
 @endif
+
+<script>
+    (function () {
+        const buttons = document.querySelectorAll('[data-status-filter]');
+        const rows = document.querySelectorAll('[data-journal-row]');
+        if (!buttons.length) return;
+
+        buttons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const status = btn.getAttribute('data-status-filter');
+                buttons.forEach((b) => {
+                    const active = b === btn;
+                    b.classList.toggle('bg-brand-700', active);
+                    b.classList.toggle('text-surface', active);
+                    b.classList.toggle('bg-n-100', !active);
+                    b.classList.toggle('text-n-700', !active);
+                });
+                rows.forEach((row) => {
+                    const match = status === 'all' || row.getAttribute('data-status') === status;
+                    row.classList.toggle('hidden', !match);
+                });
+            });
+        });
+    })();
+</script>
 @endsection
