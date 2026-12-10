@@ -215,6 +215,14 @@
             transform: rotate(180deg);
         }
 
+        .sidebar-collapsed-dot {
+            display: none;
+        }
+
+        html.sidebar-collapsed .sidebar-collapsed-dot {
+            display: inline-flex;
+        }
+
         .sidebar-tooltip {
             opacity: 0;
             pointer-events: none;

@@ -145,7 +145,7 @@
                             </span>
                             @if ($validationBadgeCount > 0)
                                 <span class="sidebar-label rounded-full bg-accent-500 px-2 py-0.5 text-sm font-bold text-n-900 num-tabular">{{ $validationBadgeCount }}</span>
-                                <span class="hidden lg:sidebar-collapsed:inline-flex absolute top-2 right-2 size-2.5 rounded-full bg-accent-500" aria-hidden="true"></span>
+                                <span class="sidebar-collapsed-dot absolute top-2 right-2 size-2.5 rounded-full bg-accent-500" aria-hidden="true"></span>
                             @endif
                             <x-tooltip text="Validasi Jurnal{{ $validationBadgeCount > 0 ? ' (' . $validationBadgeCount . ')' : '' }}" class="absolute left-full ml-3" />
                         </a>
