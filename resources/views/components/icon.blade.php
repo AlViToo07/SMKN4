@@ -1,11 +1,12 @@
 @props([
     'name',
-    'class' => 'size-4 shrink-0',
+    'class' => 'size-5 shrink-0',
 ])
 
 @php
     $icons = [
         'check-circle' => '<circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
+        'check-double' => '<path d="M3 13l4 4L15 7"/><path d="M9 17l2 2 10-12"/>',
         'pencil' => '<path d="M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19z"/><path d="M14.5 6.5l3 3"/>',
         'doc-check' => '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M9.5 15l2 2 3.5-4"/>',
         'shield-check' => '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
@@ -31,6 +32,9 @@
         'chev-down' => '<path d="M6 9l6 6 6-6"/>',
         'chev-right' => '<path d="M9 6l6 6-6 6"/>',
         'chev-left' => '<path d="M15 6l-6 6 6 6"/>',
+        'chevrons-left' => '<path d="M11 7l-5 5 5 5"/><path d="M18 7l-5 5 5 5"/>',
+        'panel-left' => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+        'text-size' => '<path d="M4 7V5h10v2M9 5v14M6 19h6"/><path d="M15 11h6M18 11v8"/>',
         'search' => '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/>',
         'copy' => '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/>',
         'sort' => '<path d="M8 4v16m0 0l-3-3m3 3l3-3M16 20V4m0 0l-3 3m3-3l3 3"/>',
@@ -52,6 +56,6 @@
     $svgBody = $icons[$name] ?? $icons['info'];
 @endphp
 
-<svg {{ $attributes->merge(['class' => $class]) }} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<svg {{ $attributes->merge(['class' => $class]) }} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
     {!! $svgBody !!}
 </svg>

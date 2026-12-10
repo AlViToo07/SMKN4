@@ -3,8 +3,8 @@
 ])
 
 @if ($rate === null)
-    <span class="inline-flex items-center gap-1.5 text-xs text-n-500">
-        <x-icon name="clock" class="size-3.5" />
+    <span class="inline-flex items-center gap-1.5 text-sm text-n-600">
+        <x-icon name="clock" class="size-4" />
         <span>Tanpa jadwal</span>
     </span>
 @else
@@ -22,18 +22,18 @@
             $tier = 'Perhatian';
         } else {
             $barClass = 'bg-danger-600';
-            $textClass = 'text-danger-700';
+            $textClass = 'text-danger-800';
             $icon = 'x-circle';
             $tier = 'Rendah';
         }
         $width = max(0, min($numericRate, 100));
     @endphp
-    <div {{ $attributes->merge(['class' => 'flex items-center gap-2.5 num-tabular min-w-[165px]']) }}>
-        <div class="flex-1 h-2 rounded-full bg-n-100 overflow-hidden" aria-hidden="true">
-            <div class="h-full rounded-full {{ $barClass }}" style="width: {{ $width }}%"></div>
+    <div {{ $attributes->merge(['class' => 'flex items-center gap-3 num-tabular min-w-[185px]']) }}>
+        <div class="flex-1 h-2.5 rounded-full bg-n-100 overflow-hidden" aria-hidden="true">
+            <div class="ui-bar-fill h-full rounded-full {{ $barClass }}" style="width: {{ $width }}%"></div>
         </div>
-        <span class="inline-flex items-center gap-1 text-xs font-semibold {{ $textClass }} shrink-0">
-            <x-icon :name="$icon" class="size-3.5" />
+        <span class="inline-flex items-center gap-1 text-sm font-semibold {{ $textClass }} shrink-0">
+            <x-icon :name="$icon" class="size-4" />
             <span>{{ $numericRate }}%</span>
             <span class="sr-only">({{ $tier }})</span>
         </span>

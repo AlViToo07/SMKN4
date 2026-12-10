@@ -23,14 +23,14 @@
             'label' => 'Digantikan',
         ],
         'teacher_absent' => [
-            'class' => 'bg-surface border-[1.5px] border-danger-600 text-danger-700',
+            'class' => 'bg-surface border-[1.5px] border-danger-600 text-danger-800',
             'icon' => 'user-minus',
             'label' => 'Guru Berhalangan',
         ],
     ];
 
     $cfg = $map[$status] ?? [
-        'class' => 'bg-surface border-[1.5px] border-n-300 text-n-600',
+        'class' => 'bg-surface border-[1.5px] border-n-300 text-n-700',
         'icon' => 'info',
         'label' => $status ? (string) $status : 'Belum Dicatat',
     ];
@@ -38,8 +38,8 @@
     $reasonLabel = $reason ? ($reasons[$reason] ?? ucfirst(str_replace('_', ' ', $reason))) : null;
 @endphp
 
-<span {{ $attributes->merge(['class' => 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold leading-5 whitespace-nowrap ' . $cfg['class']]) }}>
-    <x-icon :name="$cfg['icon']" class="size-3.5 shrink-0" />
+<span {{ $attributes->merge(['class' => 'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold leading-snug whitespace-nowrap ' . $cfg['class']]) }}>
+    <x-icon :name="$cfg['icon']" class="size-4 shrink-0" />
     <span>
         {{ $cfg['label'] }}@if($status === 'teacher_absent' && $reasonLabel) ({{ $reasonLabel }})@endif
     </span>

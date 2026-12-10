@@ -5,90 +5,243 @@
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --font-sans: 'Instrument Sans', 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    /* Self-hosted sans stack; local Vite bundle menyediakan fallback offline tanpa CDN */
+    --font-sans: 'Plus Jakarta Sans', 'Inter', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
     --font-mono: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Consolas, monospace;
 
-    /* Canvas & Warm Neutral Scale (AA/AAA verified) */
-    --color-page: #FAF9F6;
+    /* Canvas & Slate Hangat (Kontras >= 7:1 untuk teks utama, >= 4.5:1 untuk sekunder) */
+    --color-page: #F7F8FA;
     --color-surface: #FFFFFF;
 
-    --color-n-50: #F4F2EE;
-    --color-n-100: #EAE7E1;
-    --color-n-200: #D9D5CC;
-    --color-n-300: #BDB8AD;
-    --color-n-400: #8F8A7F;
-    --color-n-500: #5F5B52;
-    --color-n-600: #4A473F;
-    --color-n-700: #3A3833;
-    --color-n-800: #262521;
-    --color-n-900: #171613;
+    --color-n-50: #F1F4F7;
+    --color-n-100: #E6EBF0;
+    --color-n-200: #D9DEE5;
+    --color-n-300: #BCC5D0;
+    --color-n-400: #6E7B8B;
+    --color-n-500: #526071;
+    --color-n-600: #425061;
+    --color-n-700: #303C4B;
+    --color-n-800: #232D3B;
+    --color-n-900: #1B2430;
 
-    /* Primary Brand — Deep Academic Cobalt / Navy */
-    --color-brand-50: #EEF3FB;
-    --color-brand-100: #D9E4F7;
-    --color-brand-200: #B3C8EE;
-    --color-brand-500: #3A62BA;
-    --color-brand-600: #2C4C99;
-    --color-brand-700: #243D7B;
-    --color-brand-800: #1E3262;
-    --color-brand-900: #182850;
+    /* Brand Primer — Teal-Biru Tua + Variasi Tonal */
+    --color-brand-50: #EBF5F8;
+    --color-brand-100: #D3E9F0;
+    --color-brand-200: #A7D4E1;
+    --color-brand-500: #167D9B;
+    --color-brand-600: #126B85;
+    --color-brand-700: #0F5C73;
+    --color-brand-800: #0B4A5E;
+    --color-brand-900: #083847;
 
-    /* Semantic Tokens — Success, Warning, Danger, Info */
-    --color-ok-50: #E8F5EC;
-    --color-ok-100: #CDEBD6;
-    --color-ok-600: #1B7F48;
-    --color-ok-700: #14663A;
-    --color-ok-800: #0F4D2C;
+    /* Aksen Hangat (Sorotan kecil, bukan latar teks atau tombol bahaya) */
+    --color-accent-400: #F5BA5E;
+    --color-accent-500: #F2A93B;
+    --color-accent-700: #9A5B00;
 
-    --color-warn-50: #FFF4DB;
-    --color-warn-100: #FDE6B0;
-    --color-warn-600: #B4650A;
-    --color-warn-700: #8A4B08;
-    --color-warn-800: #6B3A06;
+    /* Semantik — Sukses, Peringatan, Bahaya, Info (AA Verified) */
+    --color-ok-50: #E9F6EF;
+    --color-ok-100: #D1EDE0;
+    --color-ok-600: #228B56;
+    --color-ok-700: #1E7A4C;
+    --color-ok-800: #135735;
 
-    --color-danger-50: #FDECEC;
-    --color-danger-100: #F9D3D3;
-    --color-danger-600: #C42B2B;
-    --color-danger-700: #A31F1F;
-    --color-danger-800: #7F1818;
+    --color-warn-50: #FFF3D6;
+    --color-warn-100: #FFE4A3;
+    --color-warn-600: #C27400;
+    --color-warn-700: #9A5B00;
+    --color-warn-800: #7A4700;
 
-    --color-info-50: #E4F3F8;
-    --color-info-100: #C4E4EF;
-    --color-info-700: #0B627D;
-    --color-info-800: #094D63;
+    --color-danger-50: #FCECEB;
+    --color-danger-100: #F8D3D1;
+    --color-danger-600: #B3261E;
+    --color-danger-700: #931D17;
+    --color-danger-800: #731510;
 
-    /* Elevation & Radii */
+    --color-info-50: #EAF2FB;
+    --color-info-100: #D2E3F7;
+    --color-info-600: #246EC0;
+    --color-info-700: #1D5FA8;
+    --color-info-800: #14467D;
+
+    /* Elevation, Radius & Timing */
     --radius-card: 0.875rem;
     --radius-control: 0.625rem;
     --radius-modal: 1.25rem;
 
-    --shadow-card: 0 1px 2px 0 rgb(23 22 19 / 0.05);
-    --shadow-elevated: 0 12px 28px -6px rgb(23 22 19 / 0.14), 0 4px 10px -2px rgb(23 22 19 / 0.06);
+    --shadow-card: 0 1px 3px 0 rgb(27 36 48 / 0.06), 0 1px 2px -1px rgb(27 36 48 / 0.04);
+    --shadow-hover: 0 6px 16px -4px rgb(27 36 48 / 0.10), 0 2px 6px -2px rgb(27 36 48 / 0.05);
+    --shadow-elevated: 0 16px 32px -8px rgb(27 36 48 / 0.16), 0 4px 12px -2px rgb(27 36 48 / 0.08);
 
-    /* Accessibility Minimum Touch Size */
-    --spacing-touch: 2.75rem;
+    --spacing-touch: 3rem;
 }
 
 @layer base {
     html {
-        scroll-padding-bottom: 6.5rem;
+        font-size: 100%;
+        scroll-padding-bottom: 7.5rem;
+    }
+
+    html.text-scale-large {
+        font-size: 112.5%;
     }
 
     body {
         background-color: var(--color-page);
         color: var(--color-n-900);
         font-family: var(--font-sans);
+        font-size: 1rem;
+        line-height: 1.6;
+    }
+
+    @media (min-width: 768px) {
+        body {
+            font-size: 1.0625rem;
+            line-height: 1.6;
+        }
     }
 
     :focus-visible {
-        outline: 2px solid var(--color-brand-600);
+        outline: 2.5px solid var(--color-brand-600);
         outline-offset: 2px;
-        box-shadow: 0 0 0 4px rgb(255 255 255 / 0.9);
+        box-shadow: 0 0 0 5px rgb(255 255 255 / 0.92);
+    }
+}
+
+@keyframes ui-fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes ui-bar-grow {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
+}
+
+@keyframes ui-pulse-soft {
+    0%, 100% {
+        opacity: 0.95;
+    }
+    50% {
+        opacity: 0.55;
     }
 }
 
 @layer components {
     .num-tabular {
         font-variant-numeric: tabular-nums;
+    }
+
+    .btn-interactive {
+        transition: background-color 180ms ease-out, border-color 180ms ease-out, color 180ms ease-out, transform 180ms ease-out, box-shadow 180ms ease-out;
+    }
+
+    .btn-interactive:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: var(--shadow-hover);
+    }
+
+    .btn-interactive:active:not(:disabled) {
+        transform: translateY(0);
+        box-shadow: var(--shadow-card);
+    }
+
+    .card-interactive {
+        transition: border-color 180ms ease-out, box-shadow 180ms ease-out, transform 180ms ease-out;
+    }
+
+    .card-interactive:hover {
+        border-color: var(--color-brand-200);
+        box-shadow: var(--shadow-hover);
+        transform: translateY(-1px);
+    }
+
+    .ui-fade-in {
+        animation: ui-fade-up 200ms ease-out both;
+    }
+
+    .ui-bar-fill {
+        transform-origin: left center;
+        animation: ui-bar-grow 240ms ease-out both;
+    }
+
+    .ui-skeleton {
+        animation: ui-pulse-soft 1.4s ease-in-out infinite;
+    }
+
+    /* Desktop Collapsible Sidebar (272px <-> 76px) tanpa kedipan */
+    .app-sidebar-shell {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+    }
+
+    @media (min-width: 1024px) {
+        .app-sidebar-shell {
+            display: grid;
+            grid-template-columns: 17rem minmax(0, 1fr);
+            transition: grid-template-columns 200ms ease-out;
+        }
+
+        html.sidebar-collapsed .app-sidebar-shell {
+            grid-template-columns: 4.75rem minmax(0, 1fr);
+        }
+
+        html.sidebar-collapsed .sidebar-label,
+        html.sidebar-collapsed .sidebar-brand-text,
+        html.sidebar-collapsed .sidebar-section-title,
+        html.sidebar-collapsed .sidebar-semester-chip,
+        html.sidebar-collapsed .sidebar-user-meta {
+            display: none;
+        }
+
+        html.sidebar-collapsed .sidebar-nav-item {
+            justify-content: center;
+            padding-left: 0.5rem;
+            padding-right: 0.5rem;
+        }
+
+        html.sidebar-collapsed .sidebar-toggle-icon {
+            transform: rotate(180deg);
+        }
+
+        .sidebar-tooltip {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateX(-4px);
+            transition: opacity 150ms ease-out, transform 150ms ease-out;
+        }
+
+        html.sidebar-collapsed .sidebar-nav-item:hover .sidebar-tooltip,
+        html.sidebar-collapsed .sidebar-nav-item:focus-visible .sidebar-tooltip {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition-property: color, background-color, border-color, box-shadow !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .btn-interactive:hover:not(:disabled),
+    .card-interactive:hover {
+        transform: none !important;
     }
 }

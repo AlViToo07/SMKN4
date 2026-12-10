@@ -28,20 +28,20 @@
     $resolvedLabel = trim((string) $slot) !== '' ? $slot : ($mapped['label'] ?? $status);
 
     $filledTones = [
-        'neutral' => 'bg-n-100 text-n-800 border border-n-200',
-        'brand' => 'bg-brand-100 text-brand-800 border border-brand-200',
-        'ok' => 'bg-ok-100 text-ok-800 border border-ok-100',
-        'warn' => 'bg-warn-100 text-warn-800 border border-warn-100',
-        'danger' => 'bg-danger-100 text-danger-800 border border-danger-100',
-        'info' => 'bg-info-100 text-info-800 border border-info-100',
+        'neutral' => 'bg-n-100 text-n-800 border border-n-300',
+        'brand' => 'bg-brand-100 text-brand-900 border border-brand-200',
+        'ok' => 'bg-ok-100 text-ok-800 border border-ok-700/25',
+        'warn' => 'bg-warn-50 text-warn-800 border border-warn-600/30',
+        'danger' => 'bg-danger-100 text-danger-800 border border-danger-600/25',
+        'info' => 'bg-info-100 text-info-800 border border-info-700/25',
     ];
 
     $outlinedTones = [
-        'neutral' => 'bg-surface text-n-700 border-[1.5px] border-n-400',
-        'brand' => 'bg-surface text-brand-800 border-[1.5px] border-brand-500',
+        'neutral' => 'bg-surface text-n-800 border-[1.5px] border-n-400',
+        'brand' => 'bg-surface text-brand-800 border-[1.5px] border-brand-600',
         'ok' => 'bg-surface text-ok-800 border-[1.5px] border-ok-700',
-        'warn' => 'bg-surface text-warn-800 border-[1.5px] border-warn-600',
-        'danger' => 'bg-surface text-danger-700 border-[1.5px] border-danger-600',
+        'warn' => 'bg-surface text-warn-800 border-[1.5px] border-warn-700',
+        'danger' => 'bg-surface text-danger-800 border-[1.5px] border-danger-600',
         'info' => 'bg-surface text-info-800 border-[1.5px] border-info-700',
     ];
 
@@ -50,9 +50,9 @@
         : ($filledTones[$resolvedTone] ?? $filledTones['neutral']);
 @endphp
 
-<span {{ $attributes->merge(['class' => 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold leading-5 whitespace-nowrap ' . $toneClass]) }}>
+<span {{ $attributes->merge(['class' => 'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold leading-snug whitespace-nowrap transition-colors duration-150 ' . $toneClass]) }}>
     @if ($resolvedIcon)
-        <x-icon :name="$resolvedIcon" class="size-3.5 shrink-0" />
+        <x-icon :name="$resolvedIcon" class="size-4 shrink-0" />
     @endif
     <span>{{ $resolvedLabel }}</span>
 </span>

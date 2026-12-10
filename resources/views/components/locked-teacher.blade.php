@@ -12,24 +12,24 @@
     $initials = collect($parts)->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
 @endphp
 
-<div role="group" aria-label="{{ $label }}" {{ $attributes->merge(['class' => 'space-y-1.5']) }}>
-    <div class="text-xs font-semibold text-n-700">{{ $label }}</div>
-    <div class="flex items-center justify-between gap-3 rounded-[10px] border-[1.5px] border-dashed border-n-400 bg-n-50 px-3.5 py-2.5 min-h-11">
+<div role="group" aria-label="{{ $label }}" {{ $attributes->merge(['class' => 'space-y-2']) }}>
+    <div class="text-[0.9375rem] font-semibold text-n-800">{{ $label }}</div>
+    <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 rounded-[10px] border-[1.5px] border-dashed border-n-400 bg-n-50 px-4 py-3 min-h-12">
         <div class="flex items-center gap-3 min-w-0">
-            <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-surface" aria-hidden="true">
+            <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-surface" aria-hidden="true">
                 {{ $initials ?: 'GR' }}
             </span>
             <div class="min-w-0">
-                <div class="text-sm font-semibold text-n-900 truncate">{{ $name }}</div>
-                <div class="text-xs text-n-500 font-mono num-tabular">NIP / Kode: {{ $nip }}</div>
+                <div class="text-base font-semibold text-n-900 truncate">{{ $name }}</div>
+                <div class="text-sm text-n-600 font-mono num-tabular">NIP / Kode: {{ $nip }}</div>
             </div>
         </div>
-        <span class="inline-flex items-center gap-1 rounded-full bg-brand-100 px-2.5 py-1 text-xs font-bold text-brand-800 shrink-0">
-            <x-icon name="lock" class="size-3.5" />
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-brand-100 border border-brand-200 px-3 py-1 text-sm font-bold text-brand-900 shrink-0">
+            <x-icon name="lock" class="size-4" />
             <span>{{ $isSelf ? 'Ini Anda' : 'Terkunci' }}</span>
         </span>
     </div>
     @if ($helper)
-        <p class="text-xs text-n-500">{{ $helper }}</p>
+        <p class="text-sm text-n-600 leading-relaxed">{{ $helper }}</p>
     @endif
 </div>
