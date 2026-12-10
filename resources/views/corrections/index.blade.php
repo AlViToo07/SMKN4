@@ -5,6 +5,7 @@
 @section('content')
 <x-page-header
     title="Permintaan Koreksi Jurnal Pembelajaran"
+    breadcrumb="Permintaan Koreksi"
     subtitle="{{ $canDecide ? 'Tinjau pengajuan perbaikan dari guru dan putuskan apakah jurnal dibuka kembali untuk revisi.' : 'Pantau status permintaan pembukaan kembali jurnal yang telah disahkan atau divalidasi.' }}">
     <x-slot:badge>
         @if (! $canDecide && auth()->user()->hasRole('kepsek'))
@@ -19,37 +20,37 @@
     </x-card>
 @else
     {{-- Mobile Cards (Guru / Mobile Review) --}}
-    <div class="space-y-3 md:hidden">
+    <div class="space-y-4 md:hidden">
         @foreach ($requests as $req)
             @php($doc = $req->document)
-            <x-card>
-                <div class="space-y-3">
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0">
+            <x-card :interactive="true">
+                <div class="space-y-3.5">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div class="min-w-0 space-y-1">
                             @if ($doc)
-                                <div class="text-sm font-bold text-n-900">{{ $doc->classGroup?->name }} — {{ $doc->subject?->name }}</div>
-                                <div class="text-xs text-n-500 num-tabular">
+                                <div class="text-base font-bold text-n-900">{{ $doc->classGroup?->name }} — {{ $doc->subject?->name }}</div>
+                                <div class="text-sm text-n-600 num-tabular">
                                     {{ $doc->date?->format('d M Y') }} · Jam {{ $doc->period_start }}–{{ $doc->period_end }}
                                 </div>
                             @else
-                                <div class="text-xs font-mono text-n-500">Jurnal #{{ $req->document_id }}</div>
+                                <div class="text-sm font-mono text-n-600">Jurnal #{{ $req->document_id }}</div>
                             @endif
-                            <div class="mt-1 text-xs text-n-600">Pengaju: <strong>{{ $req->requester?->name }}</strong></div>
+                            <div class="text-sm text-n-700">Pengaju: <strong>{{ $req->requester?->name }}</strong></div>
                         </div>
                         <x-status-badge :status="$req->status" />
                     </div>
 
-                    <div class="rounded-[10px] bg-n-50 border border-n-200 p-3 text-xs text-n-800">
-                        <span class="font-semibold text-n-600 block mb-0.5">Alasan Koreksi:</span>
+                    <div class="rounded-[10px] bg-n-50 border border-n-200 p-3.5 text-[0.9375rem] text-n-800 leading-relaxed">
+                        <span class="font-semibold text-n-700 block mb-1">Alasan Koreksi:</span>
                         {{ $req->reason }}
                     </div>
 
-                    <div class="text-xs text-n-500">
+                    <div class="text-sm text-n-600">
                         Keputusan:
                         {{ $req->decider ? $req->decider->name . ' (' . $req->decided_at?->format('d M Y H:i') . ')' : 'Menunggu Waka Kurikulum' }}
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                    <div class="flex flex-wrap items-center gap-2.5 pt-1">
                         @if ($doc)
                             <x-button size="sm" :variant="$req->status === 'approved' ? 'warn' : 'secondary'" :href="route('journals.show', $doc)" class="flex-1">
                                 {{ $req->status === 'approved' ? 'Buka & Revisi Jurnal' : 'Buka Jurnal' }}
@@ -88,45 +89,45 @@
         @endforeach
     </div>
 
-    {{-- Desktop Table --}}
+    {{-- Desktop Table (>= 15px, header lengket) --}}
     <div class="hidden md:block">
         <x-table caption="Daftar permintaan koreksi jurnal pembelajaran">
-            <thead class="bg-n-50 text-xs font-semibold uppercase tracking-wide text-n-600">
+            <thead class="bg-n-50 text-sm font-semibold text-n-700 sticky top-0">
                 <tr>
-                    <th scope="col" class="px-5 py-3">Jurnal Pembelajaran</th>
-                    <th scope="col" class="px-5 py-3">Guru Pengaju</th>
-                    <th scope="col" class="px-5 py-3">Alasan Koreksi</th>
-                    <th scope="col" class="px-5 py-3">Status</th>
-                    <th scope="col" class="px-5 py-3">Diputuskan Oleh (Kurikulum)</th>
-                    <th scope="col" class="px-5 py-3 text-right">Aksi</th>
+                    <th scope="col" class="px-5 py-3.5">Jurnal Pembelajaran</th>
+                    <th scope="col" class="px-5 py-3.5">Guru Pengaju</th>
+                    <th scope="col" class="px-5 py-3.5">Alasan Koreksi</th>
+                    <th scope="col" class="px-5 py-3.5">Status</th>
+                    <th scope="col" class="px-5 py-3.5">Diputuskan Oleh (Kurikulum)</th>
+                    <th scope="col" class="px-5 py-3.5 text-right">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-n-200">
                 @foreach ($requests as $req)
                     @php($doc = $req->document)
-                    <tr class="hover:bg-n-50/70 transition-colors">
-                        <td class="px-5 py-3.5">
+                    <tr class="hover:bg-brand-50/40 transition-colors duration-150">
+                        <td class="px-5 py-4">
                             @if ($doc)
                                 <div class="font-semibold text-n-900">{{ $doc->classGroup?->name }} — {{ $doc->subject?->name }}</div>
-                                <div class="text-xs text-n-500 num-tabular">
+                                <div class="text-sm text-n-600 num-tabular">
                                     {{ $doc->date?->format('d M Y') }} (Jam {{ $doc->period_start }}–{{ $doc->period_end }})
                                     @if ($doc->topic)
                                         &bull; {{ $doc->topic }}
                                     @endif
                                 </div>
                             @else
-                                <span class="font-mono text-xs text-n-500">Jurnal #{{ $req->document_id }}</span>
+                                <span class="font-mono text-sm text-n-600">Jurnal #{{ $req->document_id }}</span>
                             @endif
                         </td>
-                        <td class="px-5 py-3.5 font-medium text-n-800">{{ $req->requester?->name }}</td>
-                        <td class="px-5 py-3.5 text-n-700 max-w-xs">{{ $req->reason }}</td>
-                        <td class="px-5 py-3.5">
+                        <td class="px-5 py-4 font-semibold text-n-900">{{ $req->requester?->name }}</td>
+                        <td class="px-5 py-4 text-n-800 max-w-sm leading-relaxed">{{ $req->reason }}</td>
+                        <td class="px-5 py-4">
                             <x-status-badge :status="$req->status" />
                         </td>
-                        <td class="px-5 py-3.5 text-xs text-n-600">
+                        <td class="px-5 py-4 text-sm text-n-700">
                             {{ $req->decider ? $req->decider->name . ' (' . $req->decided_at?->format('d M Y H:i') . ')' : 'Menunggu Waka Kurikulum' }}
                         </td>
-                        <td class="px-5 py-3.5 text-right">
+                        <td class="px-5 py-4 text-right">
                             <div class="inline-flex items-center justify-end gap-2">
                                 @if ($doc)
                                     <x-button size="sm" :variant="$req->status === 'approved' ? 'warn' : 'secondary'" :href="route('journals.show', $doc)">

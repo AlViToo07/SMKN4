@@ -26,12 +26,12 @@
         : route('journals.save', $schedule);
 @endphp
 
-<div class="max-w-3xl mx-auto {{ $editable ? 'pb-28 md:pb-12' : 'pb-10' }}">
+<div class="max-w-3xl mx-auto {{ $editable ? 'pb-28 md:pb-12' : 'pb-12' }}">
     <x-page-header
         title="{{ $displayClass?->name }} — {{ $displaySubject?->name }}"
         subtitle="{{ $date->translatedFormat('l, d F Y') }} · Jam ke-{{ $pStart }}–{{ $pEnd }} ({{ substr((string) $sAt, 0, 5) }}–{{ substr((string) $eAt, 0, 5) }})"
         :backHref="route('journals.index', ['date' => $date->toDateString()])"
-        backLabel="Kembali ke daftar jurnal">
+        backLabel="Kembali ke Daftar Jurnal">
         <x-slot:badge>
             <x-journal-status :status="$journal?->status" />
             @if (! $canEdit && $canValidate)
@@ -54,14 +54,14 @@
         </x-alert>
     @endif
 
-    <div data-offline-banner class="hidden mb-4">
+    <div data-offline-banner class="hidden mb-5">
         <x-alert variant="warn" icon="cloud-off" title="Koneksi Internet Terputus">
             Perubahan teks tetap tersimpan di perangkat Anda sampai koneksi pulih.
         </x-alert>
     </div>
 
-    {{-- Form Utama Jurnal --}}
-    <form id="journal-detail-form" method="POST" action="{{ $formAction }}" data-journal-form="{{ $journal ? 'edit_' . $journal->id : 'schedule_' . $schedule?->id }}" class="space-y-5 mb-6">
+    {{-- Form Utama Jurnal (Satu kolom lega & ramah dibaca) --}}
+    <form id="journal-detail-form" method="POST" action="{{ $formAction }}" data-journal-form="{{ $journal ? 'edit_' . $journal->id : 'schedule_' . $schedule?->id }}" class="space-y-6 mb-6">
         @csrf
         @if ($journal)
             @method('PUT')
@@ -70,7 +70,7 @@
         @endif
 
         <x-card title="Pelaksanaan &amp; Materi Pembelajaran">
-            <div class="space-y-4">
+            <div class="space-y-5">
                 {{-- Guru Pelaksana Aktual WAJIB read-only (Pasal II, tanpa input teacher_id) --}}
                 <x-locked-teacher
                     :teacher="$actualTeacher"
@@ -78,7 +78,7 @@
                     helper="Tercatat sesuai akun guru pelaksana aktual dan tidak dapat diubah." />
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <x-field label="Status Sesi" name="session_status" :required="$editable">
+                    <x-field label="Status Sesi" for="session_status" name="session_status" :required="$editable">
                         <x-select id="session_status" name="session_status" :disabled="! $editable">
                             @foreach ($sessionStatuses as $key => $label)
                                 <option value="{{ $key }}" @selected($currentSession === $key)>
@@ -88,13 +88,13 @@
                         </x-select>
                     </x-field>
 
-                    <x-field label="Ruang / Bengkel / Lab Aktual" name="room" :optional="true">
+                    <x-field label="Ruang / Bengkel / Lab Aktual" for="room" name="room" :optional="true">
                         <x-input id="room" name="room" value="{{ old('room', $journal?->room ?? $schedule?->room) }}" :disabled="! $editable" placeholder="Contoh: Lab Komputer 1" />
                     </x-field>
                 </div>
 
-                <div id="absence-reason-wrap" class="{{ $isAbsentInitial ? '' : 'hidden' }} rounded-[12px] border border-warn-100 bg-warn-50 p-4">
-                    <x-field label="Alasan Guru Berhalangan" name="absence_reason" :required="$editable">
+                <div id="absence-reason-wrap" class="{{ $isAbsentInitial ? '' : 'hidden' }} rounded-[12px] border border-warn-600/35 bg-warn-50 p-4">
+                    <x-field label="Alasan Guru Berhalangan" for="absence_reason" name="absence_reason" :required="$editable">
                         <x-select id="absence_reason" name="absence_reason" :disabled="! $editable">
                             <option value="">-- Pilih Alasan Berhalangan --</option>
                             @foreach ($absenceReasons as $key => $label)
@@ -104,35 +104,35 @@
                     </x-field>
                 </div>
 
-                <x-field label="Materi / Topik Pembelajaran" name="topic" :required="$editable">
+                <x-field label="Materi / Topik Pembelajaran" for="topic" name="topic" :required="$editable">
                     <x-input id="topic" name="topic" value="{{ old('topic', $journal?->topic) }}" :disabled="! $editable" placeholder="Materi pokok yang diajarkan" />
                 </x-field>
 
-                <x-field label="Uraian Kegiatan Pembelajaran" name="activity" :required="$editable">
+                <x-field label="Uraian Kegiatan Pembelajaran" for="activity" name="activity" :required="$editable">
                     <x-textarea id="activity" name="activity" rows="4" :disabled="! $editable" placeholder="Uraikan kegiatan pembelajaran yang berlangsung...">{{ old('activity', $journal?->activity) }}</x-textarea>
                 </x-field>
 
-                <details class="rounded-[12px] border border-n-200 bg-n-50/70" @if($hasOptionalValues || ! $editable) open @endif>
-                    <summary class="min-h-11 px-4 py-3 flex items-center justify-between gap-2 text-xs font-semibold text-n-800 cursor-pointer hover:bg-n-100/70 rounded-[12px]">
+                <details class="rounded-[12px] border border-n-200 bg-n-50/80" @if($hasOptionalValues || ! $editable) open @endif>
+                    <summary class="min-h-12 px-4 py-3 flex items-center justify-between gap-2 text-[0.9375rem] font-semibold text-n-900 cursor-pointer hover:bg-n-100 rounded-[12px]">
                         <span>Detail Tambahan Pembelajaran (Metode, Tujuan, Media, Catatan)</span>
-                        <x-icon name="chev-down" class="size-4 text-n-600" />
+                        <x-icon name="chev-down" class="size-5 text-n-700 shrink-0" />
                     </summary>
-                    <div class="p-4 pt-2 space-y-4 border-t border-n-200">
+                    <div class="p-4 pt-3 space-y-4 border-t border-n-200">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <x-field label="Metode Pembelajaran" name="method" :optional="true">
+                            <x-field label="Metode Pembelajaran" for="method" name="method" :optional="true">
                                 <x-input id="method" name="method" value="{{ old('method', $journal?->method) }}" :disabled="! $editable" placeholder="Contoh: Praktik Bengkel / Diskusi" />
                             </x-field>
 
-                            <x-field label="Media / Sumber Belajar" name="resources" :optional="true">
+                            <x-field label="Media / Sumber Belajar" for="resources" name="resources" :optional="true">
                                 <x-input id="resources" name="resources" value="{{ old('resources', $journal?->resources) }}" :disabled="! $editable" />
                             </x-field>
                         </div>
 
-                        <x-field label="Tujuan Pembelajaran" name="objective" :optional="true">
+                        <x-field label="Tujuan Pembelajaran" for="objective" name="objective" :optional="true">
                             <x-textarea id="objective" name="objective" rows="2" :disabled="! $editable">{{ old('objective', $journal?->objective) }}</x-textarea>
                         </x-field>
 
-                        <x-field label="Catatan Tambahan" name="notes" :optional="true">
+                        <x-field label="Catatan Tambahan" for="notes" name="notes" :optional="true">
                             <x-textarea id="notes" name="notes" rows="2" :disabled="! $editable">{{ old('notes', $journal?->notes) }}</x-textarea>
                         </x-field>
                     </div>
@@ -141,13 +141,13 @@
         </x-card>
 
         @if ($editable)
-            <div class="sticky bottom-16 md:bottom-0 z-20 rounded-[14px] border border-n-200 bg-surface/95 backdrop-blur-sm px-4 py-3 shadow-[var(--shadow-elevated)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="flex items-center gap-2 text-xs text-n-500">
-                    <x-icon name="save" class="size-4 text-n-500" />
+            <div class="sticky bottom-16 md:bottom-0 z-20 rounded-[14px] border border-n-200 bg-surface/95 backdrop-blur-sm px-4 py-3.5 shadow-[var(--shadow-elevated)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2 text-sm text-n-600">
+                    <x-icon name="save" class="size-4.5 text-n-600 shrink-0" />
                     <span data-autosave-status>{{ $journal ? 'Simpan perubahan draf terlebih dahulu sebelum mengesahkan' : 'Simpan draf untuk memunculkan tombol pengesahan' }}</span>
                 </div>
 
-                <div class="flex flex-wrap items-center justify-end gap-2.5">
+                <div class="flex flex-wrap items-center justify-end gap-3">
                     <x-button type="submit" variant="secondary" icon="save">
                         Simpan Draf
                     </x-button>
@@ -159,7 +159,7 @@
                                 title: '{{ $journal->status === 'returned' ? 'Konfirmasi Sahkan Ulang Jurnal' : 'Konfirmasi Pengesahan Jurnal' }}',
                                 summary: '{{ $displayClass?->name }} — {{ $displaySubject?->name }} ({{ $date->format('d M Y') }})',
                                 message: 'Setelah disahkan, jurnal terkunci dan diteruskan ke antrean validasi Waka Kurikulum / Kepala Sekolah.',
-                                submitLabel: '{{ $journal->status === 'returned' ? 'Ya, Sahkan Ulang' : 'Ya, Sah' }}',
+                                submitLabel: '{{ $journal->status === 'returned' ? 'Ya, Sahkan Ulang' : 'Ya, Sahkan Jurnal' }}',
                                 variant: 'brand',
                                 legalMode: true,
                                 showNote: true,
@@ -167,7 +167,7 @@
                                 noteFieldName: 'note',
                                 noteLabel: 'Catatan Pengesahan (Opsional)'
                             })">
-                            {{ $journal->status === 'returned' ? 'Sahkan Ulang' : 'Sah' }}
+                            {{ $journal->status === 'returned' ? 'Sahkan Ulang' : 'Sahkan Jurnal' }}
                         </x-button>
                     @endif
                 </div>
@@ -186,7 +186,7 @@
     {{-- Panel Validasi untuk Waka Kurikulum / Kepala Sekolah --}}
     @if ($canValidate && $journal && $journal->status === 'signed')
         <x-card class="mb-6 border-brand-200 bg-brand-50/40" title="Validasi Jurnal Pembelajaran" subtitle="Periksa kelengkapan materi dan kegiatan sebelum memvalidasi atau mengembalikan ke guru.">
-            <div class="flex flex-wrap items-center justify-end gap-2.5">
+            <div class="flex flex-wrap items-center justify-end gap-3">
                 <x-button type="button" variant="danger-outline" icon="uturn"
                     onclick="openConfirmModal({
                         formId: 'detail-return-form',
@@ -201,10 +201,10 @@
                         noteLabel: 'Catatan Revisi',
                         notePlaceholder: 'Tuliskan bagian yang perlu diperbaiki atau dilengkapi...'
                     })">
-                    Kembalikan…
+                    Kembalikan ke Guru…
                 </x-button>
 
-                <x-button type="button" variant="success" icon="shield-check"
+                <x-button type="button" variant="success" icon="check-double"
                     onclick="openConfirmModal({
                         formId: 'detail-validate-form',
                         title: 'Validasi & Kunci Jurnal',
@@ -217,7 +217,7 @@
                         noteFieldName: 'validation_note',
                         noteLabel: 'Catatan Validasi (Opsional)'
                     })">
-                    Validasi…
+                    Validasi Jurnal…
                 </x-button>
             </div>
 
@@ -236,10 +236,10 @@
 
     {{-- Banner Tervalidasi & Terkunci (non-pemilik koreksi) --}}
     @if ($journal && $journal->status === 'validated' && ! ($canRequestCorrection ?? false))
-        <x-alert variant="ok" icon="shield-check" title="Jurnal Tervalidasi &amp; Terkunci" class="mb-6">
+        <x-alert variant="ok" icon="check-double" title="Jurnal Tervalidasi &amp; Terkunci" class="mb-6">
             Telah divalidasi oleh <strong>{{ $journal->validator?->name ?? 'Waka Kurikulum / Kepala Sekolah' }}</strong> pada {{ $journal->validated_at?->format('d M Y H:i') }}.
             @if ($journal->validation_note)
-                <div class="mt-1 font-medium">Catatan: "{{ $journal->validation_note }}"</div>
+                <div class="mt-1.5 font-semibold">Catatan: "{{ $journal->validation_note }}"</div>
             @endif
         </x-alert>
     @endif
@@ -247,10 +247,10 @@
     {{-- Panel Ajukan Koreksi (KHUSUS Guru Pemilik Jurnal Berstatus Disahkan / Divalidasi) --}}
     @if ($journal && ($canRequestCorrection ?? false))
         @php($pendingCorrection = $journal->correctionRequests->firstWhere('status', 'pending'))
-        <x-card class="mb-6 border-warn-100" title="{{ $journal->status === 'validated' ? 'Jurnal Tervalidasi & Terkunci' : 'Jurnal Disahkan & Menunggu Validasi' }}">
+        <x-card class="mb-6 border-warn-600/35" title="{{ $journal->status === 'validated' ? 'Jurnal Tervalidasi & Terkunci' : 'Jurnal Disahkan & Menunggu Validasi' }}">
             <div class="space-y-4">
                 @if ($journal->status === 'validated')
-                    <p class="text-xs text-n-600">
+                    <p class="text-sm text-n-700">
                         Divalidasi oleh <strong>{{ $journal->validator?->name }}</strong> pada {{ $journal->validated_at?->format('d M Y H:i') }}.
                     </p>
                 @endif
@@ -260,14 +260,14 @@
                         Alasan Anda: "{{ $pendingCorrection->reason }}"
                     </x-alert>
                 @else
-                    <p class="text-xs sm:text-sm text-n-600 leading-relaxed">
+                    <p class="text-base text-n-700 leading-relaxed">
                         Apabila terdapat kekeliruan pengisian pada jurnal terkunci ini, ajukan permintaan pembukaan kembali kepada <strong>Waka Kurikulum</strong>.
                     </p>
-                    <form method="POST" action="{{ route('corrections.store') }}" class="space-y-3">
+                    <form method="POST" action="{{ route('corrections.store') }}" class="space-y-4">
                         @csrf
                         <input type="hidden" name="document_type" value="teacher_journal">
                         <input type="hidden" name="document_id" value="{{ $journal->id }}">
-                        <x-field label="Alasan Permintaan Koreksi" name="reason" :required="true">
+                        <x-field label="Alasan Permintaan Koreksi" for="reason" name="reason" :required="true">
                             <x-input id="reason" name="reason" required placeholder="Jelaskan bagian yang keliru dan perlu diperbaiki..." />
                         </x-field>
                         <div class="flex justify-end">
@@ -283,7 +283,7 @@
 
     {{-- Riwayat Legalisir Append-Only --}}
     @if ($journal)
-        <x-card title="Riwayat Legalisir (Audit Trail)" subtitle="Catatan bersifat append-only (hanya-baca) dengan sidik jari SHA-256.">
+        <x-card title="Riwayat Legalisir (Audit Trail)" subtitle="Catatan bersifat permanen (hanya-baca) dengan sidik jari SHA-256.">
             <x-timeline :logs="$journal->signoffLogs" />
         </x-card>
     @endif

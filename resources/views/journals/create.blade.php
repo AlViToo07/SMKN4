@@ -14,38 +14,38 @@
         title="Buat Jurnal Pembelajaran Baru"
         subtitle="Pilih dari jadwal blok Anda atau isi secara mandiri untuk kelas pengganti maupun jam tambahan."
         :backHref="route('journals.index', ['date' => $date->toDateString()])"
-        backLabel="Kembali ke daftar jurnal" />
+        backLabel="Kembali ke Daftar Jurnal" />
 
-    <div data-offline-banner class="hidden mb-4">
+    <div data-offline-banner class="hidden mb-5">
         <x-alert variant="warn" icon="cloud-off" title="Koneksi Internet Terputus">
-            Isian materi dan kegiatan Anda tetap tersimpan otomatis di perangkat ini. Anda bisa menekan Simpan/Sahkan kembali saat jaringan pulih.
+            Isian materi dan kegiatan Anda tetap tersimpan otomatis di perangkat ini. Anda bisa menekan tombol Simpan atau Sahkan kembali saat jaringan pulih.
         </x-alert>
     </div>
 
-    <form id="create-journal-form" method="POST" action="{{ route('journals.store') }}" data-journal-form="create" class="space-y-5">
+    <form id="create-journal-form" method="POST" action="{{ route('journals.store') }}" data-journal-form="create" class="space-y-6">
         @csrf
         <input type="hidden" id="submit_action" name="submit_action" value="draft">
 
-        {{-- Mode & Identitas Pengajar --}}
+        {{-- Bagian 1: Jadwal & Identitas --}}
         <x-card title="1. Jadwal &amp; Identitas Pelaksana">
             <div class="space-y-5">
                 <div class="space-y-2">
-                    <span class="block text-xs font-semibold text-n-700">Pilih Cara Pengisian</span>
-                    <div class="grid grid-cols-2 gap-2 rounded-[12px] bg-n-100 p-1">
+                    <span class="block text-[0.9375rem] font-semibold text-n-800">Pilih Cara Pengisian</span>
+                    <div class="grid grid-cols-2 gap-2 rounded-[12px] bg-n-100 p-1.5">
                         <button type="button" data-entry-mode="schedule"
-                            class="min-h-11 rounded-[9px] px-3 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer">
+                            class="min-h-12 rounded-[9px] px-3 py-2 text-sm sm:text-[0.9375rem] font-semibold transition-colors cursor-pointer">
                             Dari Jadwal Blok
                         </button>
                         <button type="button" data-entry-mode="manual"
-                            class="min-h-11 rounded-[9px] px-3 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer">
+                            class="min-h-12 rounded-[9px] px-3 py-2 text-sm sm:text-[0.9375rem] font-semibold transition-colors cursor-pointer">
                             Isi Mandiri
                         </button>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 gap-5">
                     <div id="schedule-picker-wrap">
-                        <x-field label="Sumber Jadwal Blok" name="schedule_id" hint="Memilih jadwal otomatis mengisi rombel, mapel, jam ke-, dan ruang.">
+                        <x-field label="Sumber Jadwal Blok" for="schedule_id" name="schedule_id" hint="Memilih jadwal otomatis mengisi rombel, mapel, jam ke-, dan ruang.">
                             <x-select id="schedule_id" name="schedule_id">
                                 <option value="">-- Buat Jurnal Mandiri / Di Luar Jadwal Tetap --</option>
                                 @foreach ($mySchedules as $sch)
@@ -65,14 +65,14 @@
                         </x-field>
                     </div>
 
-                    <x-field label="Tanggal Mengajar" name="date" :required="true">
+                    <x-field label="Tanggal Mengajar" for="date" name="date" :required="true">
                         <x-input id="date" type="date" name="date" value="{{ old('date', $date->toDateString()) }}" required data-workday-hint="create-date-workday-hint" />
-                        <p id="create-date-workday-hint" class="hidden mt-1.5 rounded-lg bg-warn-50 border border-warn-100 px-3 py-2 text-xs text-warn-800"></p>
+                        <p id="create-date-workday-hint" class="hidden mt-2 rounded-lg bg-warn-50 border border-warn-600/30 px-3.5 py-2.5 text-sm font-medium text-warn-800"></p>
                     </x-field>
                 </div>
 
-                <div id="manual-block-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-[12px] bg-n-50 border border-n-200 p-4">
-                    <x-field label="Rombongan Belajar" name="class_group_id" :required="true">
+                <div id="manual-block-fields" class="grid grid-cols-1 gap-4 rounded-[12px] bg-n-50 border border-n-200 p-4">
+                    <x-field label="Rombongan Belajar" for="class_group_id" name="class_group_id" :required="true">
                         <x-select id="class_group_id" name="class_group_id">
                             <option value="">-- Pilih Rombel --</option>
                             @foreach ($classGroups as $cg)
@@ -81,7 +81,7 @@
                         </x-select>
                     </x-field>
 
-                    <x-field label="Mata Pelajaran" name="subject_id" :required="true">
+                    <x-field label="Mata Pelajaran" for="subject_id" name="subject_id" :required="true">
                         <x-select id="subject_id" name="subject_id">
                             <option value="">-- Pilih Mapel --</option>
                             @foreach ($subjects as $sub)
@@ -92,24 +92,26 @@
                         </x-select>
                     </x-field>
 
-                    <div class="space-y-1.5">
-                        <label for="period_start" class="block text-xs font-semibold text-n-700">Jam ke- (Mulai – Selesai)</label>
-                        <div class="grid grid-cols-2 gap-2">
-                            <x-input type="number" id="period_start" name="period_start" min="1" max="15" value="{{ old('period_start', 1) }}" aria-label="Jam pelajaran mulai" />
-                            <x-input type="number" id="period_end" name="period_end" min="1" max="15" value="{{ old('period_end', 2) }}" aria-label="Jam pelajaran selesai" />
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="space-y-2">
+                            <label for="period_start" class="block text-[0.9375rem] font-semibold text-n-800">Jam ke- (Mulai – Selesai)</label>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <x-input type="number" id="period_start" name="period_start" min="1" max="15" value="{{ old('period_start', 1) }}" aria-label="Jam pelajaran mulai" />
+                                <x-input type="number" id="period_end" name="period_end" min="1" max="15" value="{{ old('period_end', 2) }}" aria-label="Jam pelajaran selesai" />
+                            </div>
+                            @error('period_start')<p class="text-sm font-semibold text-danger-700">{{ $message }}</p>@enderror
+                            @error('period_end')<p class="text-sm font-semibold text-danger-700">{{ $message }}</p>@enderror
                         </div>
-                        @error('period_start')<p class="text-xs font-medium text-danger-700">{{ $message }}</p>@enderror
-                        @error('period_end')<p class="text-xs font-medium text-danger-700">{{ $message }}</p>@enderror
-                    </div>
 
-                    <div class="space-y-1.5">
-                        <label for="starts_at" class="block text-xs font-semibold text-n-700">Waktu (Mulai – Selesai)</label>
-                        <div class="grid grid-cols-2 gap-2">
-                            <x-input type="time" id="starts_at" name="starts_at" value="{{ old('starts_at', '07:00') }}" aria-label="Waktu mulai" />
-                            <x-input type="time" id="ends_at" name="ends_at" value="{{ old('ends_at', '08:30') }}" aria-label="Waktu selesai" />
+                        <div class="space-y-2">
+                            <label for="starts_at" class="block text-[0.9375rem] font-semibold text-n-800">Waktu (Mulai – Selesai)</label>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <x-input type="time" id="starts_at" name="starts_at" value="{{ old('starts_at', '07:00') }}" aria-label="Waktu mulai" />
+                                <x-input type="time" id="ends_at" name="ends_at" value="{{ old('ends_at', '08:30') }}" aria-label="Waktu selesai" />
+                            </div>
+                            @error('starts_at')<p class="text-sm font-semibold text-danger-700">{{ $message }}</p>@enderror
+                            @error('ends_at')<p class="text-sm font-semibold text-danger-700">{{ $message }}</p>@enderror
                         </div>
-                        @error('starts_at')<p class="text-xs font-medium text-danger-700">{{ $message }}</p>@enderror
-                        @error('ends_at')<p class="text-xs font-medium text-danger-700">{{ $message }}</p>@enderror
                     </div>
                 </div>
 
@@ -121,25 +123,19 @@
             </div>
         </x-card>
 
-        {{-- Pelaksanaan & Materi Inti --}}
+        {{-- Bagian 2: Pelaksanaan & Materi (Satu kolom lega untuk pengisian di ponsel) --}}
         <x-card title="2. Status Sesi &amp; Catatan Pembelajaran">
-            <div class="space-y-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <x-field label="Status Sesi Pembelajaran" name="session_status" :required="true">
-                        <x-select id="session_status" name="session_status">
-                            @foreach ($sessionStatuses as $key => $label)
-                                <option value="{{ $key }}" @selected(old('session_status', 'held') === $key)>{{ $label }}</option>
-                            @endforeach
-                        </x-select>
-                    </x-field>
+            <div class="space-y-5">
+                <x-field label="Status Sesi Pembelajaran" for="session_status" name="session_status" :required="true">
+                    <x-select id="session_status" name="session_status">
+                        @foreach ($sessionStatuses as $key => $label)
+                            <option value="{{ $key }}" @selected(old('session_status', 'held') === $key)>{{ $label }}</option>
+                        @endforeach
+                    </x-select>
+                </x-field>
 
-                    <x-field label="Ruang / Bengkel / Lab Aktual" name="room" :optional="true">
-                        <x-input id="room" name="room" value="{{ old('room') }}" placeholder="Contoh: Lab Komputer 1 / Bengkel TM 1" />
-                    </x-field>
-                </div>
-
-                <div id="absence-reason-wrap" class="{{ $isAbsentInitial ? '' : 'hidden' }} rounded-[12px] border border-warn-100 bg-warn-50 p-4">
-                    <x-field label="Alasan Guru Berhalangan" name="absence_reason" :required="true" hint="Wajib dipilih ketika status sesi adalah Guru Berhalangan.">
+                <div id="absence-reason-wrap" class="{{ $isAbsentInitial ? '' : 'hidden' }} rounded-[12px] border border-warn-600/35 bg-warn-50 p-4">
+                    <x-field label="Alasan Guru Berhalangan" for="absence_reason" name="absence_reason" :required="true" hint="Wajib dipilih ketika status sesi adalah Guru Berhalangan.">
                         <x-select id="absence_reason" name="absence_reason">
                             <option value="">-- Pilih Alasan Berhalangan --</option>
                             @foreach ($absenceReasons as $key => $label)
@@ -149,50 +145,53 @@
                     </x-field>
                 </div>
 
-                <x-field label="Materi / Topik Pembelajaran" name="topic" :required="true" hint="Isi ringkas pokok bahasan yang diajarkan pada pertemuan ini.">
-                    <x-input id="topic" name="topic" value="{{ old('topic') }}" placeholder="Contoh: Pemrograman Web — Routing & Controller" />
+                <x-field label="Ruang / Bengkel / Lab Aktual" for="room" name="room" :optional="true" hint="Contoh: Lab Komputer 1 atau Bengkel TM 1.">
+                    <x-input id="room" name="room" value="{{ old('room') }}" placeholder="Contoh: Lab Komputer 1" />
                 </x-field>
 
-                <x-field label="Uraian Kegiatan Pembelajaran" name="activity" :required="true">
-                    <x-textarea id="activity" name="activity" rows="4" placeholder="Jelaskan aktivitas pembelajaran, praktik bengkel, atau penugasan yang berlangsung...">{{ old('activity') }}</x-textarea>
+                <x-field label="Materi / Topik Pembelajaran" for="topic" name="topic" :required="true" hint="Tuliskan pokok bahasan atau kompetensi yang diajarkan hari ini.">
+                    <x-input id="topic" name="topic" value="{{ old('topic') }}" placeholder="Contoh: Pengukuran Mikrometer &amp; Jangka Sorong" />
                 </x-field>
 
-                {{-- Field Opsional Dilipat Secara Default --}}
-                <details class="rounded-[12px] border border-n-200 bg-n-50/70" @if($hasOptionalValues) open @endif>
-                    <summary class="min-h-11 px-4 py-3 flex items-center justify-between gap-2 text-xs font-semibold text-n-800 cursor-pointer hover:bg-n-100/70 rounded-[12px]">
+                <x-field label="Uraian Kegiatan Pembelajaran" for="activity" name="activity" :required="true" hint="Jelaskan singkat jalannya kegiatan atau praktik yang berlangsung di kelas/bengkel.">
+                    <x-textarea id="activity" name="activity" rows="4" placeholder="Contoh: Pembukaan, demonstrasi penggunaan alat ukur, lalu praktik kerja kelompok...">{{ old('activity') }}</x-textarea>
+                </x-field>
+
+                {{-- Bagian Opsional Dilipat Secara Default --}}
+                <details class="rounded-[12px] border border-n-200 bg-n-50/80" @if($hasOptionalValues) open @endif>
+                    <summary class="min-h-12 px-4 py-3 flex items-center justify-between gap-2 text-[0.9375rem] font-semibold text-n-900 cursor-pointer hover:bg-n-100 rounded-[12px]">
                         <span>Detail Tambahan Pembelajaran (Opsional: Metode, Tujuan, Media, Catatan)</span>
-                        <x-icon name="chev-down" class="size-4 text-n-600" />
+                        <x-icon name="chev-down" class="size-5 text-n-700 shrink-0" />
                     </summary>
-                    <div class="p-4 pt-2 space-y-4 border-t border-n-200">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <x-field label="Metode Pembelajaran" name="method" :optional="true">
-                                <x-input id="method" name="method" value="{{ old('method') }}" placeholder="Contoh: Praktik Lab / Diskusi" />
-                            </x-field>
-                            <x-field label="Media / Sumber Belajar" name="resources" :optional="true">
-                                <x-input id="resources" name="resources" value="{{ old('resources') }}" placeholder="Contoh: Modul Ajar, Jobsheet, PC Lab" />
-                            </x-field>
-                        </div>
+                    <div class="p-4 pt-3 space-y-4 border-t border-n-200">
+                        <x-field label="Metode Pembelajaran" for="method" name="method" :optional="true" hint="Contoh: Praktik Bengkel / Diskusi Kelompok.">
+                            <x-input id="method" name="method" value="{{ old('method') }}" placeholder="Contoh: Praktik / Diskusi" />
+                        </x-field>
 
-                        <x-field label="Tujuan Pembelajaran" name="objective" :optional="true">
+                        <x-field label="Media / Sumber Belajar" for="resources" name="resources" :optional="true" hint="Contoh: Jobsheet, Modul Ajar, LCD Proyektor.">
+                            <x-input id="resources" name="resources" value="{{ old('resources') }}" placeholder="Contoh: Modul Ajar &amp; Alat Praktik" />
+                        </x-field>
+
+                        <x-field label="Tujuan Pembelajaran" for="objective" name="objective" :optional="true">
                             <x-textarea id="objective" name="objective" rows="2" placeholder="Capaian pembelajaran yang diharapkan...">{{ old('objective') }}</x-textarea>
                         </x-field>
 
-                        <x-field label="Catatan Tambahan" name="notes" :optional="true">
-                            <x-textarea id="notes" name="notes" rows="2" placeholder="Kendala alat, catatan perpindahan ruang, dsb...">{{ old('notes') }}</x-textarea>
+                        <x-field label="Catatan Tambahan" for="notes" name="notes" :optional="true">
+                            <x-textarea id="notes" name="notes" rows="2" placeholder="Catatan kondisi alat, ruang, atau kendala teknis...">{{ old('notes') }}</x-textarea>
                         </x-field>
                     </div>
                 </details>
             </div>
         </x-card>
 
-        {{-- Sticky Bottom Action Bar (Jempol-friendly) --}}
-        <div class="sticky bottom-16 md:bottom-0 z-20 rounded-[14px] border border-n-200 bg-surface/95 backdrop-blur-sm px-4 py-3 shadow-[var(--shadow-elevated)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-2 text-xs text-n-500">
-                <x-icon name="save" class="size-4 text-n-500" />
+        {{-- Bar Aksi Lengket di Bawah (Target sentuh >= 48px, jarak aman anti salah tekan) --}}
+        <div class="sticky bottom-16 md:bottom-0 z-20 rounded-[14px] border border-n-200 bg-surface/95 backdrop-blur-sm px-4 py-3.5 shadow-[var(--shadow-elevated)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-sm text-n-600">
+                <x-icon name="save" class="size-4.5 text-n-600 shrink-0" />
                 <span data-autosave-status>Ketik untuk menyimpan cadangan draf lokal otomatis</span>
             </div>
 
-            <div class="grid grid-cols-2 sm:flex items-center gap-2.5">
+            <div class="grid grid-cols-2 sm:flex items-center gap-3">
                 <x-button type="submit" variant="secondary" icon="save" onclick="document.getElementById('submit_action').value='draft'">
                     Simpan Draf
                 </x-button>
@@ -202,8 +201,8 @@
                         formId: 'create-journal-form',
                         title: 'Simpan & Sahkan Jurnal Baru',
                         summary: 'Pastikan rombel, mata pelajaran, materi, dan uraian kegiatan sudah sesuai.',
-                        message: 'Jurnal baru akan langsung disahkan dan masuk ke antrean validasi Waka Kurikulum / Kepala Sekolah.',
-                        submitLabel: 'Ya, Simpan & Sahkan',
+                        message: 'Jurnal baru akan langsung disahkan dan dikirim ke antrean validasi Waka Kurikulum / Kepala Sekolah.',
+                        submitLabel: 'Ya, Sahkan Jurnal',
                         variant: 'brand',
                         legalMode: true,
                         showNote: false
@@ -230,9 +229,9 @@
             modeBtns.forEach((btn) => {
                 const active = btn.getAttribute('data-entry-mode') === currentMode;
                 btn.classList.toggle('bg-surface', active);
-                btn.classList.toggle('text-brand-800', active);
-                btn.classList.toggle('shadow-xs', active);
-                btn.classList.toggle('text-n-600', !active);
+                btn.classList.toggle('text-brand-900', active);
+                btn.classList.toggle('shadow-[var(--shadow-card)]', active);
+                btn.classList.toggle('text-n-700', !active);
                 btn.setAttribute('aria-pressed', active ? 'true' : 'false');
             });
             if (pickerWrap) {
@@ -253,16 +252,15 @@
                 if (opt.dataset.room) {
                     document.getElementById('room').value = opt.dataset.room;
                 }
-                manualWrap?.classList.add('opacity-70');
+                manualWrap?.classList.add('opacity-75');
             } else {
-                manualWrap?.classList.remove('opacity-70');
+                manualWrap?.classList.remove('opacity-75');
             }
         }
 
         function syncAbsenceVisibility() {
             if (!sessionSelect || !absenceWrap) return;
-            const isAbsent = sessionSelect.value === 'teacher_absent';
-            absenceWrap.classList.toggle('hidden', !isAbsent);
+            absenceWrap.classList.toggle('hidden', sessionSelect.value !== 'teacher_absent');
         }
 
         modeBtns.forEach((btn) => {
