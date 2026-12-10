@@ -4,6 +4,16 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'SIMPJ') — SMKN 4</title>
+    <script>
+        try {
+            if (localStorage.getItem('simpj_sidebar_collapsed') === '1') {
+                document.documentElement.classList.add('sidebar-collapsed');
+            }
+            if (localStorage.getItem('simpj_text_scale') === 'large') {
+                document.documentElement.classList.add('text-scale-large');
+            }
+        } catch (e) {}
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-page text-n-900 antialiased min-h-screen flex flex-col overflow-x-clip">
@@ -13,16 +23,16 @@
 
     @guest
         <header class="bg-surface border-b border-n-200">
-            <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
                 <a href="{{ route('login') }}" class="flex items-center gap-3 font-bold text-n-900 tracking-tight">
-                    <span class="inline-flex items-center justify-center size-9 rounded-[10px] bg-brand-700 text-surface text-sm font-bold shadow-xs">S4</span>
+                    <span class="inline-flex items-center justify-center size-10 rounded-[10px] bg-brand-700 text-surface text-base font-bold shadow-[var(--shadow-card)]">S4</span>
                     <div class="leading-tight">
                         <div class="text-base font-bold">SIMPJ SMKN 4</div>
-                        <div class="text-[11px] font-medium text-n-500">Repositori Jurnal Pembelajaran</div>
+                        <div class="text-sm font-medium text-n-600">Repositori Jurnal Pembelajaran</div>
                     </div>
                 </a>
-                <span class="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-n-100 px-3 py-1 text-xs font-medium text-n-700">
-                    <x-icon name="lock" class="size-3.5 text-brand-700" />
+                <span class="hidden sm:inline-flex items-center gap-2 rounded-full bg-n-100 border border-n-200 px-3.5 py-1.5 text-sm font-medium text-n-800">
+                    <x-icon name="lock" class="size-4 text-brand-700" />
                     <span>Portal Staf &amp; Guru</span>
                 </span>
             </div>
@@ -37,7 +47,7 @@
     @auth
         @php
             $user = auth()->user();
-            $useSidebarLayout = $user->hasAnyRole(['waka_kurikulum', 'kepsek', 'admin']);
+            $isGuru = $user->hasRole('guru');
 
             $shellSemester = $semester
                 ?? ($kpi['semester'] ?? null)
@@ -49,7 +59,7 @@
                     : '';
                 $semesterBadgeText = $ayName . 'Sem. ' . $shellSemester->name;
             } else {
-                $semesterBadgeText = 'Tahun Ajaran Aktif';
+                $semesterBadgeText = 'Semester Aktif';
             }
 
             $roleLabels = [
@@ -64,314 +74,376 @@
 
             $userParts = preg_split('/\s+/', trim($user->name)) ?: [];
             $userInitials = collect($userParts)->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
+            $validationBadgeCount = isset($pendingValidations) ? (int) $pendingValidations : 0;
+            $correctionBadgeCount = isset($pendingCorrections) ? (int) $pendingCorrections : 0;
         @endphp
 
-        @if ($useSidebarLayout)
-            {{-- SHELL DESKTOP-FIRST: WAKA KURIKULUM, KEPSEK, ADMIN --}}
-            <div class="min-h-screen flex flex-col lg:grid lg:grid-cols-[256px_1fr]">
-                {{-- Desktop Sidebar --}}
-                <aside aria-label="Navigasi utama" class="hidden lg:flex lg:flex-col bg-brand-900 text-surface border-r border-brand-800 sticky top-0 h-screen">
-                    <div class="px-5 h-16 flex items-center gap-3 border-b border-brand-800 shrink-0">
-                        <a href="{{ route('dashboard') }}" class="flex items-center gap-3 min-w-0">
-                            <span class="inline-flex items-center justify-center size-9 rounded-[10px] bg-surface/15 text-surface text-sm font-bold border border-surface/20 shrink-0">S4</span>
-                            <div class="leading-tight min-w-0">
-                                <div class="text-sm font-bold tracking-tight truncate">SIMPJ SMKN 4</div>
-                                <div class="text-[11px] text-brand-200 truncate">Repositori Jurnal</div>
-                            </div>
-                        </a>
-                    </div>
-
-                    <div class="px-4 py-3 border-b border-brand-800/80">
-                        <div class="flex items-center gap-2 rounded-[10px] bg-brand-800/70 px-3 py-2 text-xs text-brand-100">
-                            <x-icon name="calendar" class="size-3.5 text-brand-200 shrink-0" />
-                            <span class="truncate font-medium">{{ $semesterBadgeText }}</span>
+        <div class="app-sidebar-shell">
+            {{-- SIDEBAR KIRI DESKTOP (Bisa Collapse untuk Semua Peran) --}}
+            <aside id="desktop-sidebar" aria-label="Navigasi utama" class="hidden lg:flex lg:flex-col bg-brand-900 text-surface border-r border-brand-800 sticky top-0 h-screen z-30">
+                <div class="px-4 h-16 flex items-center justify-between gap-2 border-b border-brand-800 shrink-0">
+                    <a href="{{ route('dashboard') }}" class="flex items-center gap-3 min-w-0">
+                        <span class="inline-flex items-center justify-center size-10 rounded-[10px] bg-surface/15 text-surface text-base font-bold border border-surface/25 shrink-0">S4</span>
+                        <div class="sidebar-brand-text leading-tight min-w-0">
+                            <div class="text-base font-bold tracking-tight truncate">SIMPJ SMKN 4</div>
+                            <div class="text-sm text-brand-100 truncate">Repositori Jurnal</div>
                         </div>
+                    </a>
+                </div>
+
+                <div class="sidebar-semester-chip px-4 py-3 border-b border-brand-800/80">
+                    <div class="flex items-center gap-2 rounded-[10px] bg-brand-800/80 px-3 py-2 text-sm text-brand-50">
+                        <x-icon name="calendar" class="size-4 text-accent-400 shrink-0" />
+                        <span class="truncate font-medium">{{ $semesterBadgeText }}</span>
+                    </div>
+                </div>
+
+                <nav class="flex-1 overflow-y-auto overflow-x-visible px-3 py-4 space-y-1 text-[0.9375rem]">
+                    <div class="sidebar-section-title px-3 pb-1 text-sm font-semibold text-brand-200">
+                        Menu Utama
                     </div>
 
-                    <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1 text-sm">
-                        <a href="{{ route('dashboard') }}"
-                            class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 font-medium transition-colors {{ request()->routeIs('dashboard') ? 'bg-surface text-brand-900 font-semibold shadow-xs' : 'text-brand-100 hover:bg-brand-800' }}">
-                            <x-icon name="home" class="size-4.5" />
-                            <span>Dashboard</span>
+                    <a href="{{ route('dashboard') }}"
+                        @if(request()->routeIs('dashboard')) aria-current="page" @endif
+                        class="sidebar-nav-item relative min-h-12 flex items-center gap-3 rounded-[10px] px-3 py-2.5 font-semibold transition-colors duration-150 {{ request()->routeIs('dashboard') ? 'bg-surface text-brand-900 shadow-[var(--shadow-card)] border-l-4 border-accent-500' : 'text-brand-50 hover:bg-brand-800' }}">
+                        <x-icon name="home" class="size-5 shrink-0" />
+                        <span class="sidebar-label truncate">Dashboard</span>
+                        <x-tooltip text="Dashboard" class="absolute left-full ml-3" />
+                    </a>
+
+                    @hasanyrole('guru|waka_kurikulum|kepsek')
+                        <a href="{{ route('journals.index') }}"
+                            @if(request()->routeIs('journals.index', 'journals.edit', 'journals.show')) aria-current="page" @endif
+                            class="sidebar-nav-item relative min-h-12 flex items-center gap-3 rounded-[10px] px-3 py-2.5 font-semibold transition-colors duration-150 {{ request()->routeIs('journals.index', 'journals.edit', 'journals.show') ? 'bg-surface text-brand-900 shadow-[var(--shadow-card)] border-l-4 border-accent-500' : 'text-brand-50 hover:bg-brand-800' }}">
+                            <x-icon name="book" class="size-5 shrink-0" />
+                            <span class="sidebar-label truncate">Jurnal Pembelajaran</span>
+                            <x-tooltip text="Jurnal Pembelajaran" class="absolute left-full ml-3" />
                         </a>
+                    @endhasanyrole
 
-                        @hasanyrole('guru|waka_kurikulum|kepsek')
-                            <a href="{{ route('journals.index') }}"
-                                class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 font-medium transition-colors {{ request()->routeIs('journals.index', 'journals.edit', 'journals.create', 'journals.show') ? 'bg-surface text-brand-900 font-semibold shadow-xs' : 'text-brand-100 hover:bg-brand-800' }}">
-                                <x-icon name="book" class="size-4.5" />
-                                <span>Jurnal Pembelajaran</span>
-                            </a>
-                        @endhasanyrole
+                    @role('guru')
+                        <a href="{{ route('journals.create') }}"
+                            @if(request()->routeIs('journals.create')) aria-current="page" @endif
+                            class="sidebar-nav-item relative min-h-12 flex items-center gap-3 rounded-[10px] px-3 py-2.5 font-semibold transition-colors duration-150 {{ request()->routeIs('journals.create') ? 'bg-surface text-brand-900 shadow-[var(--shadow-card)] border-l-4 border-accent-500' : 'text-brand-50 hover:bg-brand-800' }}">
+                            <x-icon name="plus" class="size-5 shrink-0 text-accent-400" />
+                            <span class="sidebar-label truncate">Buat Jurnal Baru</span>
+                            <x-tooltip text="Buat Jurnal Baru" class="absolute left-full ml-3" />
+                        </a>
+                    @endrole
 
-                        @role('guru')
-                            <a href="{{ route('journals.create') }}"
-                                class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 font-medium transition-colors {{ request()->routeIs('journals.create') ? 'bg-surface text-brand-900 font-semibold shadow-xs' : 'text-brand-100 hover:bg-brand-800' }}">
-                                <x-icon name="plus" class="size-4.5" />
-                                <span>Buat Jurnal Baru</span>
-                            </a>
-                        @endrole
+                    @hasanyrole('waka_kurikulum|kepsek')
+                        <div class="sidebar-section-title pt-4 pb-1 px-3 text-sm font-semibold text-brand-200">
+                            Pemantauan
+                        </div>
 
-                        @hasanyrole('waka_kurikulum|kepsek')
-                            <a href="{{ route('journals.validation') }}"
-                                class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 font-medium transition-colors {{ request()->routeIs('journals.validation') ? 'bg-surface text-brand-900 font-semibold shadow-xs' : 'text-brand-100 hover:bg-brand-800' }}">
-                                <x-icon name="shield-check" class="size-4.5" />
-                                <span>Validasi Jurnal</span>
-                            </a>
-                            <a href="{{ route('monitoring.teachers') }}"
-                                class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 font-medium transition-colors {{ request()->routeIs('monitoring.*') ? 'bg-surface text-brand-900 font-semibold shadow-xs' : 'text-brand-100 hover:bg-brand-800' }}">
-                                <x-icon name="chart" class="size-4.5" />
-                                <span>Kinerja Guru</span>
-                            </a>
-                        @endhasanyrole
-
-                        @hasanyrole('guru|waka_kurikulum|kepsek')
-                            <a href="{{ route('corrections.index') }}"
-                                class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 font-medium transition-colors {{ request()->routeIs('corrections.*') ? 'bg-surface text-brand-900 font-semibold shadow-xs' : 'text-brand-100 hover:bg-brand-800' }}">
-                                <x-icon name="inbox" class="size-4.5" />
-                                <span>Permintaan Koreksi</span>
-                            </a>
-                        @endhasanyrole
-
-                        @hasanyrole('waka_kurikulum|kepsek|admin')
-                            <a href="{{ route('logs.index') }}"
-                                class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 font-medium transition-colors {{ request()->routeIs('logs.*') ? 'bg-surface text-brand-900 font-semibold shadow-xs' : 'text-brand-100 hover:bg-brand-800' }}">
-                                <x-icon name="list" class="size-4.5" />
-                                <span>Log Audit &amp; Sah</span>
-                            </a>
-                        @endhasanyrole
-
-                        @role('admin')
-                            <div class="pt-4 pb-1 px-3 text-[11px] font-bold uppercase tracking-wider text-brand-200">
-                                Master Data &amp; Import
-                            </div>
-                            <a href="{{ route('admin.academic.index') }}"
-                                class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 font-medium transition-colors {{ request()->routeIs('admin.academic.*') ? 'bg-surface text-brand-900 font-semibold shadow-xs' : 'text-brand-100 hover:bg-brand-800' }}">
-                                <x-icon name="calendar" class="size-4.5" />
-                                <span>Akademik &amp; Libur</span>
-                            </a>
-                            <a href="{{ route('admin.teachers.index') }}"
-                                class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 font-medium transition-colors {{ request()->routeIs('admin.teachers.*') ? 'bg-surface text-brand-900 font-semibold shadow-xs' : 'text-brand-100 hover:bg-brand-800' }}">
-                                <x-icon name="users" class="size-4.5" />
-                                <span>Data Guru</span>
-                            </a>
-                            <a href="{{ route('admin.class-groups.index') }}"
-                                class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 font-medium transition-colors {{ request()->routeIs('admin.class-groups.*') ? 'bg-surface text-brand-900 font-semibold shadow-xs' : 'text-brand-100 hover:bg-brand-800' }}">
-                                <x-icon name="db" class="size-4.5" />
-                                <span>Rombongan Belajar</span>
-                            </a>
-                            <a href="{{ route('admin.subjects.index') }}"
-                                class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 font-medium transition-colors {{ request()->routeIs('admin.subjects.*') ? 'bg-surface text-brand-900 font-semibold shadow-xs' : 'text-brand-100 hover:bg-brand-800' }}">
-                                <x-icon name="book" class="size-4.5" />
-                                <span>Mata Pelajaran</span>
-                            </a>
-                            <a href="{{ route('admin.schedules.index') }}"
-                                class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 font-medium transition-colors {{ request()->routeIs('admin.schedules.*') ? 'bg-surface text-brand-900 font-semibold shadow-xs' : 'text-brand-100 hover:bg-brand-800' }}">
-                                <x-icon name="clock" class="size-4.5" />
-                                <span>Jadwal Blok</span>
-                            </a>
-                            <a href="{{ route('admin.users.index') }}"
-                                class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 font-medium transition-colors {{ request()->routeIs('admin.users.*') ? 'bg-surface text-brand-900 font-semibold shadow-xs' : 'text-brand-100 hover:bg-brand-800' }}">
-                                <x-icon name="key" class="size-4.5" />
-                                <span>Akun &amp; Peran</span>
-                            </a>
-                            <a href="{{ route('admin.imports.index') }}"
-                                class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 font-medium transition-colors {{ request()->routeIs('admin.imports.*') ? 'bg-surface text-brand-900 font-semibold shadow-xs' : 'text-brand-100 hover:bg-brand-800' }}">
-                                <x-icon name="sheet" class="size-4.5" />
-                                <span>Import Excel</span>
-                            </a>
-                        @endrole
-                    </nav>
-
-                    <div class="p-4 border-t border-brand-800 space-y-3 shrink-0">
-                        <div class="flex items-center gap-3">
-                            <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-surface border border-brand-500">
-                                {{ $userInitials ?: 'ST' }}
+                        <a href="{{ route('journals.validation') }}"
+                            @if(request()->routeIs('journals.validation')) aria-current="page" @endif
+                            class="sidebar-nav-item relative min-h-12 flex items-center justify-between gap-2 rounded-[10px] px-3 py-2.5 font-semibold transition-colors duration-150 {{ request()->routeIs('journals.validation') ? 'bg-surface text-brand-900 shadow-[var(--shadow-card)] border-l-4 border-accent-500' : 'text-brand-50 hover:bg-brand-800' }}">
+                            <span class="flex items-center gap-3 min-w-0">
+                                <x-icon name="check-double" class="size-5 shrink-0" />
+                                <span class="sidebar-label truncate">Validasi Jurnal</span>
                             </span>
-                            <div class="min-w-0 flex-1">
-                                <div class="text-xs font-semibold text-surface truncate">{{ $user->name }}</div>
-                                <div class="text-[11px] text-brand-200 truncate">{{ $displayRoles }}</div>
+                            @if ($validationBadgeCount > 0)
+                                <span class="sidebar-label rounded-full bg-accent-500 px-2 py-0.5 text-sm font-bold text-n-900 num-tabular">{{ $validationBadgeCount }}</span>
+                                <span class="hidden lg:sidebar-collapsed:inline-flex absolute top-2 right-2 size-2.5 rounded-full bg-accent-500" aria-hidden="true"></span>
+                            @endif
+                            <x-tooltip text="Validasi Jurnal{{ $validationBadgeCount > 0 ? ' (' . $validationBadgeCount . ')' : '' }}" class="absolute left-full ml-3" />
+                        </a>
+
+                        <a href="{{ route('monitoring.teachers') }}"
+                            @if(request()->routeIs('monitoring.*')) aria-current="page" @endif
+                            class="sidebar-nav-item relative min-h-12 flex items-center gap-3 rounded-[10px] px-3 py-2.5 font-semibold transition-colors duration-150 {{ request()->routeIs('monitoring.*') ? 'bg-surface text-brand-900 shadow-[var(--shadow-card)] border-l-4 border-accent-500' : 'text-brand-50 hover:bg-brand-800' }}">
+                            <x-icon name="chart" class="size-5 shrink-0" />
+                            <span class="sidebar-label truncate">Kinerja Guru</span>
+                            <x-tooltip text="Kinerja Guru" class="absolute left-full ml-3" />
+                        </a>
+                    @endhasanyrole
+
+                    @hasanyrole('guru|waka_kurikulum|kepsek')
+                        <div class="sidebar-section-title pt-4 pb-1 px-3 text-sm font-semibold text-brand-200">
+                            Koreksi &amp; Tindak Lanjut
+                        </div>
+
+                        <a href="{{ route('corrections.index') }}"
+                            @if(request()->routeIs('corrections.*')) aria-current="page" @endif
+                            class="sidebar-nav-item relative min-h-12 flex items-center justify-between gap-2 rounded-[10px] px-3 py-2.5 font-semibold transition-colors duration-150 {{ request()->routeIs('corrections.*') ? 'bg-surface text-brand-900 shadow-[var(--shadow-card)] border-l-4 border-accent-500' : 'text-brand-50 hover:bg-brand-800' }}">
+                            <span class="flex items-center gap-3 min-w-0">
+                                <x-icon name="inbox" class="size-5 shrink-0" />
+                                <span class="sidebar-label truncate">Permintaan Koreksi</span>
+                            </span>
+                            @role('waka_kurikulum')
+                                @if ($correctionBadgeCount > 0)
+                                    <span class="sidebar-label rounded-full bg-accent-500 px-2 py-0.5 text-sm font-bold text-n-900 num-tabular">{{ $correctionBadgeCount }}</span>
+                                @endif
+                            @endrole
+                            <x-tooltip text="Permintaan Koreksi" class="absolute left-full ml-3" />
+                        </a>
+                    @endhasanyrole
+
+                    @role('admin')
+                        <div class="sidebar-section-title pt-4 pb-1 px-3 text-sm font-semibold text-brand-200">
+                            Data Master
+                        </div>
+
+                        <a href="{{ route('admin.academic.index') }}"
+                            @if(request()->routeIs('admin.academic.*')) aria-current="page" @endif
+                            class="sidebar-nav-item relative min-h-12 flex items-center gap-3 rounded-[10px] px-3 py-2.5 font-semibold transition-colors duration-150 {{ request()->routeIs('admin.academic.*') ? 'bg-surface text-brand-900 shadow-[var(--shadow-card)] border-l-4 border-accent-500' : 'text-brand-50 hover:bg-brand-800' }}">
+                            <x-icon name="calendar" class="size-5 shrink-0" />
+                            <span class="sidebar-label truncate">Akademik &amp; Libur</span>
+                            <x-tooltip text="Akademik &amp; Libur" class="absolute left-full ml-3" />
+                        </a>
+
+                        <a href="{{ route('admin.teachers.index') }}"
+                            @if(request()->routeIs('admin.teachers.*')) aria-current="page" @endif
+                            class="sidebar-nav-item relative min-h-12 flex items-center gap-3 rounded-[10px] px-3 py-2.5 font-semibold transition-colors duration-150 {{ request()->routeIs('admin.teachers.*') ? 'bg-surface text-brand-900 shadow-[var(--shadow-card)] border-l-4 border-accent-500' : 'text-brand-50 hover:bg-brand-800' }}">
+                            <x-icon name="users" class="size-5 shrink-0" />
+                            <span class="sidebar-label truncate">Data Guru</span>
+                            <x-tooltip text="Data Guru" class="absolute left-full ml-3" />
+                        </a>
+
+                        <a href="{{ route('admin.class-groups.index') }}"
+                            @if(request()->routeIs('admin.class-groups.*')) aria-current="page" @endif
+                            class="sidebar-nav-item relative min-h-12 flex items-center gap-3 rounded-[10px] px-3 py-2.5 font-semibold transition-colors duration-150 {{ request()->routeIs('admin.class-groups.*') ? 'bg-surface text-brand-900 shadow-[var(--shadow-card)] border-l-4 border-accent-500' : 'text-brand-50 hover:bg-brand-800' }}">
+                            <x-icon name="db" class="size-5 shrink-0" />
+                            <span class="sidebar-label truncate">Rombongan Belajar</span>
+                            <x-tooltip text="Rombongan Belajar" class="absolute left-full ml-3" />
+                        </a>
+
+                        <a href="{{ route('admin.subjects.index') }}"
+                            @if(request()->routeIs('admin.subjects.*')) aria-current="page" @endif
+                            class="sidebar-nav-item relative min-h-12 flex items-center gap-3 rounded-[10px] px-3 py-2.5 font-semibold transition-colors duration-150 {{ request()->routeIs('admin.subjects.*') ? 'bg-surface text-brand-900 shadow-[var(--shadow-card)] border-l-4 border-accent-500' : 'text-brand-50 hover:bg-brand-800' }}">
+                            <x-icon name="book" class="size-5 shrink-0" />
+                            <span class="sidebar-label truncate">Mata Pelajaran</span>
+                            <x-tooltip text="Mata Pelajaran" class="absolute left-full ml-3" />
+                        </a>
+
+                        <a href="{{ route('admin.schedules.index') }}"
+                            @if(request()->routeIs('admin.schedules.*')) aria-current="page" @endif
+                            class="sidebar-nav-item relative min-h-12 flex items-center gap-3 rounded-[10px] px-3 py-2.5 font-semibold transition-colors duration-150 {{ request()->routeIs('admin.schedules.*') ? 'bg-surface text-brand-900 shadow-[var(--shadow-card)] border-l-4 border-accent-500' : 'text-brand-50 hover:bg-brand-800' }}">
+                            <x-icon name="clock" class="size-5 shrink-0" />
+                            <span class="sidebar-label truncate">Jadwal Blok</span>
+                            <x-tooltip text="Jadwal Blok" class="absolute left-full ml-3" />
+                        </a>
+
+                        <div class="sidebar-section-title pt-4 pb-1 px-3 text-sm font-semibold text-brand-200">
+                            Pengguna &amp; Import
+                        </div>
+
+                        <a href="{{ route('admin.users.index') }}"
+                            @if(request()->routeIs('admin.users.*')) aria-current="page" @endif
+                            class="sidebar-nav-item relative min-h-12 flex items-center gap-3 rounded-[10px] px-3 py-2.5 font-semibold transition-colors duration-150 {{ request()->routeIs('admin.users.*') ? 'bg-surface text-brand-900 shadow-[var(--shadow-card)] border-l-4 border-accent-500' : 'text-brand-50 hover:bg-brand-800' }}">
+                            <x-icon name="key" class="size-5 shrink-0" />
+                            <span class="sidebar-label truncate">Akun &amp; Peran</span>
+                            <x-tooltip text="Akun &amp; Peran" class="absolute left-full ml-3" />
+                        </a>
+
+                        <a href="{{ route('admin.imports.index') }}"
+                            @if(request()->routeIs('admin.imports.*')) aria-current="page" @endif
+                            class="sidebar-nav-item relative min-h-12 flex items-center gap-3 rounded-[10px] px-3 py-2.5 font-semibold transition-colors duration-150 {{ request()->routeIs('admin.imports.*') ? 'bg-surface text-brand-900 shadow-[var(--shadow-card)] border-l-4 border-accent-500' : 'text-brand-50 hover:bg-brand-800' }}">
+                            <x-icon name="sheet" class="size-5 shrink-0" />
+                            <span class="sidebar-label truncate">Import Excel</span>
+                            <x-tooltip text="Import Excel" class="absolute left-full ml-3" />
+                        </a>
+                    @endrole
+
+                    @hasanyrole('waka_kurikulum|kepsek|admin')
+                        <div class="sidebar-section-title pt-4 pb-1 px-3 text-sm font-semibold text-brand-200">
+                            Audit
+                        </div>
+
+                        <a href="{{ route('logs.index') }}"
+                            @if(request()->routeIs('logs.*')) aria-current="page" @endif
+                            class="sidebar-nav-item relative min-h-12 flex items-center gap-3 rounded-[10px] px-3 py-2.5 font-semibold transition-colors duration-150 {{ request()->routeIs('logs.*') ? 'bg-surface text-brand-900 shadow-[var(--shadow-card)] border-l-4 border-accent-500' : 'text-brand-50 hover:bg-brand-800' }}">
+                            <x-icon name="list" class="size-5 shrink-0" />
+                            <span class="sidebar-label truncate">Log Audit &amp; Sah</span>
+                            <x-tooltip text="Log Audit &amp; Sah" class="absolute left-full ml-3" />
+                        </a>
+                    @endhasanyrole
+                </nav>
+
+                {{-- Tombol Toggle Collapse Sidebar --}}
+                <div class="p-3 border-t border-brand-800 shrink-0">
+                    <button type="button" id="sidebar-collapse-btn" aria-controls="desktop-sidebar" aria-expanded="true"
+                        class="sidebar-nav-item relative w-full min-h-11 flex items-center gap-3 rounded-[10px] border border-brand-700 bg-brand-800/70 px-3 py-2 text-sm font-semibold text-surface hover:bg-brand-700 cursor-pointer transition-colors duration-150">
+                        <x-icon name="chevrons-left" class="sidebar-toggle-icon size-5 shrink-0 transition-transform duration-200" />
+                        <span id="sidebar-collapse-label" class="sidebar-label truncate">Ciutkan menu</span>
+                        <x-tooltip text="Buka / Ciutkan menu (pintasan [)" class="absolute left-full ml-3" />
+                    </button>
+                </div>
+            </aside>
+
+            {{-- KOLOM KANAN: TOPBAR + KONTEKS HALAMAN + KONTEN UTAMA --}}
+            <div class="flex-1 flex flex-col min-w-0">
+                <header class="bg-surface border-b border-n-200 sticky top-0 z-20">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <button type="button" data-drawer-open aria-controls="mobile-nav-drawer" aria-expanded="false" aria-label="Buka menu navigasi"
+                                class="lg:hidden min-h-12 min-w-12 inline-flex items-center justify-center rounded-[10px] border border-n-300 bg-surface text-n-900 hover:bg-n-50 cursor-pointer">
+                                <x-icon name="menu" class="size-6" />
+                            </button>
+
+                            <a href="{{ route('dashboard') }}" class="lg:hidden flex items-center gap-2.5 min-w-0">
+                                <span class="inline-flex size-9 items-center justify-center rounded-[10px] bg-brand-700 text-surface text-sm font-bold shrink-0">S4</span>
+                                <span class="font-bold text-base text-n-900 truncate">SIMPJ SMKN 4</span>
+                            </a>
+
+                            <div class="hidden lg:flex items-center gap-2.5 min-w-0 text-sm text-n-600">
+                                <span class="font-semibold text-n-900 truncate">@yield('title', 'SIMPJ SMKN 4')</span>
+                                <span aria-hidden="true" class="text-n-400">&bull;</span>
+                                <span class="inline-flex items-center gap-1.5 rounded-full bg-brand-50 border border-brand-200 px-3 py-1 text-sm font-medium text-brand-900">
+                                    <x-icon name="calendar" class="size-4 text-brand-700" />
+                                    <span>{{ $semesterBadgeText }}</span>
+                                </span>
                             </div>
                         </div>
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button type="submit" class="w-full min-h-11 inline-flex items-center justify-center gap-2 rounded-[10px] border border-brand-700 bg-brand-800/70 px-3 py-2 text-xs font-semibold text-surface hover:bg-brand-700 cursor-pointer transition-colors">
-                                <x-icon name="logout" class="size-4" />
-                                <span>Keluar</span>
-                            </button>
-                        </form>
-                    </div>
-                </aside>
 
-                {{-- Mobile Topbar + Drawer + Main Content --}}
-                <div class="flex-1 flex flex-col min-w-0">
-                    <header class="lg:hidden bg-surface border-b border-n-200 sticky top-0 z-30">
-                        <div class="px-4 h-16 flex items-center justify-between gap-3">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                                <button type="button" data-drawer-open aria-controls="mobile-nav-drawer" aria-expanded="false" aria-label="Buka menu navigasi"
-                                    class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-[10px] border border-n-300 bg-surface text-n-800 hover:bg-n-50 cursor-pointer">
-                                    <x-icon name="menu" class="size-5" />
-                                </button>
-                                <a href="{{ route('dashboard') }}" class="flex items-center gap-2 min-w-0">
-                                    <span class="inline-flex size-8 items-center justify-center rounded-lg bg-brand-700 text-surface text-xs font-bold shrink-0">S4</span>
-                                    <span class="font-bold text-sm text-n-900 truncate">SIMPJ SMKN 4</span>
-                                </a>
-                            </div>
-                            <div class="flex items-center gap-2 shrink-0">
-                                <span class="hidden sm:inline-flex items-center rounded-full bg-brand-50 border border-brand-100 px-2.5 py-1 text-[11px] font-semibold text-brand-800">
-                                    {{ $semesterBadgeText }}
+                        {{-- Menu Pengguna + Pengalih Ukuran Teks (Normal / Besar) --}}
+                        <div class="relative flex items-center gap-2 shrink-0">
+                            <button type="button" data-user-menu-btn aria-haspopup="true" aria-expanded="false" aria-controls="user-menu-panel"
+                                class="min-h-12 md:min-h-11 inline-flex items-center gap-2.5 rounded-[10px] border border-n-300 bg-surface px-3 py-1.5 text-left hover:bg-n-50 cursor-pointer transition-colors duration-150">
+                                <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-surface">
+                                    {{ $userInitials ?: 'ST' }}
                                 </span>
-                                <form method="POST" action="{{ route('logout') }}">
+                                <div class="hidden sm:block leading-tight min-w-0 max-w-44">
+                                    <div class="text-sm font-semibold text-n-900 truncate">{{ $user->name }}</div>
+                                    <div class="text-sm text-n-600 truncate">{{ $displayRoles }}</div>
+                                </div>
+                                <x-icon name="chev-down" class="size-4 text-n-600 shrink-0" />
+                            </button>
+
+                            <div id="user-menu-panel" role="menu" aria-label="Menu pengguna dan aksesibilitas"
+                                class="hidden ui-fade-in absolute right-0 top-full mt-2 w-72 rounded-[14px] border border-n-200 bg-surface p-4 shadow-[var(--shadow-elevated)] z-40 space-y-4">
+                                <div class="pb-3 border-b border-n-200 space-y-1">
+                                    <div class="text-base font-bold text-n-900">{{ $user->name }}</div>
+                                    <div class="text-sm text-n-600">{{ $displayRoles }}</div>
+                                    <div class="text-sm font-medium text-brand-800">{{ $semesterBadgeText }}</div>
+                                </div>
+
+                                <div class="space-y-2">
+                                    <div class="flex items-center gap-2 text-sm font-semibold text-n-800">
+                                        <x-icon name="text-size" class="size-4 text-brand-700" />
+                                        <span>Ukuran Teks Tampilan</span>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <button type="button" data-text-scale="normal" aria-pressed="true"
+                                            class="min-h-11 rounded-[10px] border px-3 py-2 text-sm font-semibold cursor-pointer transition-colors">
+                                            Normal
+                                        </button>
+                                        <button type="button" data-text-scale="large" aria-pressed="false"
+                                            class="min-h-11 rounded-[10px] border px-3 py-2 text-sm font-semibold cursor-pointer transition-colors">
+                                            Besar (+12%)
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <form method="POST" action="{{ route('logout') }}" class="pt-2 border-t border-n-200">
                                     @csrf
-                                    <button type="submit" class="min-h-11 inline-flex items-center gap-1.5 rounded-[10px] border border-n-400 px-3 py-2 text-xs font-semibold text-n-800 hover:bg-n-50 cursor-pointer">
-                                        <x-icon name="logout" class="size-3.5" />
-                                        <span>Keluar</span>
+                                    <button type="submit" class="btn-interactive w-full min-h-11 inline-flex items-center justify-center gap-2 rounded-[10px] border border-danger-600 bg-surface px-4 py-2 text-sm font-semibold text-danger-700 hover:bg-danger-50 cursor-pointer">
+                                        <x-icon name="logout" class="size-4.5" />
+                                        <span>Keluar dari Akun</span>
                                     </button>
                                 </form>
                             </div>
                         </div>
-                    </header>
-
-                    {{-- Slide-over Drawer (Mobile Leadership/Admin) --}}
-                    <div id="mobile-nav-drawer" class="hidden fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu navigasi">
-                        <div class="fixed inset-0 bg-n-900/55" data-drawer-close></div>
-                        <div class="relative z-10 w-72 max-w-[85vw] h-full bg-brand-900 text-surface flex flex-col shadow-xl">
-                            <div class="px-4 h-16 flex items-center justify-between border-b border-brand-800">
-                                <span class="font-bold text-sm">Menu SIMPJ SMKN 4</span>
-                                <button type="button" data-drawer-close aria-label="Tutup menu" class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg text-brand-100 hover:bg-brand-800 cursor-pointer">
-                                    <x-icon name="x" class="size-5" />
-                                </button>
-                            </div>
-                            <div class="px-4 py-3 border-b border-brand-800 text-xs text-brand-200">
-                                <div class="font-semibold text-surface">{{ $user->name }}</div>
-                                <div>{{ $displayRoles }} &bull; {{ $semesterBadgeText }}</div>
-                            </div>
-                            <nav class="flex-1 overflow-y-auto p-3 space-y-1 text-sm">
-                                <a href="{{ route('dashboard') }}" class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 {{ request()->routeIs('dashboard') ? 'bg-surface text-brand-900 font-semibold' : 'text-brand-100 hover:bg-brand-800' }}">
-                                    <x-icon name="home" class="size-4.5" /><span>Dashboard</span>
-                                </a>
-                                @hasanyrole('guru|waka_kurikulum|kepsek')
-                                    <a href="{{ route('journals.index') }}" class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 {{ request()->routeIs('journals.*') && !request()->routeIs('journals.validation') ? 'bg-surface text-brand-900 font-semibold' : 'text-brand-100 hover:bg-brand-800' }}">
-                                        <x-icon name="book" class="size-4.5" /><span>Jurnal Pembelajaran</span>
-                                    </a>
-                                @endhasanyrole
-                                @hasanyrole('waka_kurikulum|kepsek')
-                                    <a href="{{ route('journals.validation') }}" class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 {{ request()->routeIs('journals.validation') ? 'bg-surface text-brand-900 font-semibold' : 'text-brand-100 hover:bg-brand-800' }}">
-                                        <x-icon name="shield-check" class="size-4.5" /><span>Validasi Jurnal</span>
-                                    </a>
-                                    <a href="{{ route('monitoring.teachers') }}" class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 {{ request()->routeIs('monitoring.*') ? 'bg-surface text-brand-900 font-semibold' : 'text-brand-100 hover:bg-brand-800' }}">
-                                        <x-icon name="chart" class="size-4.5" /><span>Kinerja Guru</span>
-                                    </a>
-                                @endhasanyrole
-                                @hasanyrole('guru|waka_kurikulum|kepsek')
-                                    <a href="{{ route('corrections.index') }}" class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 {{ request()->routeIs('corrections.*') ? 'bg-surface text-brand-900 font-semibold' : 'text-brand-100 hover:bg-brand-800' }}">
-                                        <x-icon name="inbox" class="size-4.5" /><span>Permintaan Koreksi</span>
-                                    </a>
-                                @endhasanyrole
-                                @hasanyrole('waka_kurikulum|kepsek|admin')
-                                    <a href="{{ route('logs.index') }}" class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 {{ request()->routeIs('logs.*') ? 'bg-surface text-brand-900 font-semibold' : 'text-brand-100 hover:bg-brand-800' }}">
-                                        <x-icon name="list" class="size-4.5" /><span>Log Audit &amp; Sah</span>
-                                    </a>
-                                @endhasanyrole
-                                @role('admin')
-                                    <div class="pt-3 pb-1 px-3 text-[11px] font-bold uppercase tracking-wider text-brand-200">Master Data &amp; Import</div>
-                                    <a href="{{ route('admin.academic.index') }}" class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 text-brand-100 hover:bg-brand-800"><x-icon name="calendar" class="size-4.5" /><span>Akademik &amp; Libur</span></a>
-                                    <a href="{{ route('admin.teachers.index') }}" class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 text-brand-100 hover:bg-brand-800"><x-icon name="users" class="size-4.5" /><span>Data Guru</span></a>
-                                    <a href="{{ route('admin.class-groups.index') }}" class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 text-brand-100 hover:bg-brand-800"><x-icon name="db" class="size-4.5" /><span>Rombongan Belajar</span></a>
-                                    <a href="{{ route('admin.subjects.index') }}" class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 text-brand-100 hover:bg-brand-800"><x-icon name="book" class="size-4.5" /><span>Mata Pelajaran</span></a>
-                                    <a href="{{ route('admin.schedules.index') }}" class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 text-brand-100 hover:bg-brand-800"><x-icon name="clock" class="size-4.5" /><span>Jadwal Blok</span></a>
-                                    <a href="{{ route('admin.users.index') }}" class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 text-brand-100 hover:bg-brand-800"><x-icon name="key" class="size-4.5" /><span>Akun &amp; Peran</span></a>
-                                    <a href="{{ route('admin.imports.index') }}" class="min-h-11 flex items-center gap-3 rounded-[10px] px-3 py-2 text-brand-100 hover:bg-brand-800"><x-icon name="sheet" class="size-4.5" /><span>Import Excel</span></a>
-                                @endrole
-                            </nav>
-                        </div>
                     </div>
+                </header>
 
-                    <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-                        <x-toast />
-                        @yield('content')
-                    </main>
-                </div>
-            </div>
-        @else
-            {{-- SHELL MOBILE-FIRST: KHUSUS GURU --}}
-            <header class="bg-surface border-b border-n-200 sticky top-0 z-30">
-                <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-                    <div class="flex items-center gap-5 min-w-0">
-                        <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 min-w-0">
-                            <span class="inline-flex items-center justify-center size-9 rounded-[10px] bg-brand-700 text-surface text-sm font-bold shrink-0">S4</span>
-                            <div class="leading-tight min-w-0">
-                                <div class="text-sm font-bold text-n-900 truncate">SIMPJ SMKN 4</div>
-                                <div class="text-[11px] text-n-500 truncate">{{ $semesterBadgeText }}</div>
-                            </div>
-                        </a>
+                {{-- Drawer Navigasi Mobile/Tablet (< 1024px) --}}
+                <div id="mobile-nav-drawer" class="hidden fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu navigasi">
+                    <div class="fixed inset-0 bg-n-900/60" data-drawer-close></div>
+                    <div class="ui-fade-in relative z-10 w-80 max-w-[85vw] h-full bg-brand-900 text-surface flex flex-col shadow-[var(--shadow-elevated)]">
+                        <div class="px-4 h-16 flex items-center justify-between border-b border-brand-800">
+                            <span class="font-bold text-base">Menu SIMPJ SMKN 4</span>
+                            <button type="button" data-drawer-close aria-label="Tutup menu" class="min-h-12 min-w-12 inline-flex items-center justify-center rounded-lg text-surface hover:bg-brand-800 cursor-pointer">
+                                <x-icon name="x" class="size-5" />
+                            </button>
+                        </div>
 
-                        <nav aria-label="Navigasi guru" class="hidden md:flex items-center gap-1 text-sm font-medium">
-                            <a href="{{ route('dashboard') }}"
-                                class="min-h-10 inline-flex items-center gap-2 px-3 py-2 rounded-[10px] {{ request()->routeIs('dashboard') ? 'bg-brand-50 text-brand-800 font-semibold' : 'text-n-600 hover:bg-n-100' }}">
-                                <x-icon name="home" class="size-4" /><span>Beranda</span>
+                        <div class="px-4 py-3 border-b border-brand-800 text-sm text-brand-100 space-y-0.5">
+                            <div class="font-bold text-surface">{{ $user->name }}</div>
+                            <div>{{ $displayRoles }}</div>
+                            <div class="text-accent-400 font-medium">{{ $semesterBadgeText }}</div>
+                        </div>
+
+                        <nav class="flex-1 overflow-y-auto p-3 space-y-1 text-base">
+                            <a href="{{ route('dashboard') }}" class="min-h-12 flex items-center gap-3 rounded-[10px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('dashboard') ? 'bg-surface text-brand-900' : 'text-brand-50 hover:bg-brand-800' }}">
+                                <x-icon name="home" class="size-5" /><span>Dashboard</span>
                             </a>
+
                             @hasanyrole('guru|waka_kurikulum|kepsek')
-                                <a href="{{ route('journals.index') }}"
-                                    class="min-h-10 inline-flex items-center gap-2 px-3 py-2 rounded-[10px] {{ request()->routeIs('journals.index', 'journals.edit', 'journals.show') ? 'bg-brand-50 text-brand-800 font-semibold' : 'text-n-600 hover:bg-n-100' }}">
-                                    <x-icon name="book" class="size-4" /><span>Jurnal Saya</span>
+                                <a href="{{ route('journals.index') }}" class="min-h-12 flex items-center gap-3 rounded-[10px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('journals.*') && !request()->routeIs('journals.validation', 'journals.create') ? 'bg-surface text-brand-900' : 'text-brand-50 hover:bg-brand-800' }}">
+                                    <x-icon name="book" class="size-5" /><span>Jurnal Pembelajaran</span>
                                 </a>
                             @endhasanyrole
+
                             @role('guru')
-                                <a href="{{ route('journals.create') }}"
-                                    class="min-h-10 inline-flex items-center gap-2 px-3 py-2 rounded-[10px] {{ request()->routeIs('journals.create') ? 'bg-brand-700 text-surface font-semibold' : 'text-brand-700 hover:bg-brand-50 font-semibold' }}">
-                                    <x-icon name="plus" class="size-4" /><span>Buat Jurnal</span>
+                                <a href="{{ route('journals.create') }}" class="min-h-12 flex items-center gap-3 rounded-[10px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('journals.create') ? 'bg-surface text-brand-900' : 'text-brand-50 hover:bg-brand-800' }}">
+                                    <x-icon name="plus" class="size-5" /><span>Buat Jurnal Baru</span>
                                 </a>
                             @endrole
-                            @hasanyrole('guru|waka_kurikulum|kepsek')
-                                <a href="{{ route('corrections.index') }}"
-                                    class="min-h-10 inline-flex items-center gap-2 px-3 py-2 rounded-[10px] {{ request()->routeIs('corrections.*') ? 'bg-brand-50 text-brand-800 font-semibold' : 'text-n-600 hover:bg-n-100' }}">
-                                    <x-icon name="inbox" class="size-4" /><span>Koreksi</span>
+
+                            @hasanyrole('waka_kurikulum|kepsek')
+                                <a href="{{ route('journals.validation') }}" class="min-h-12 flex items-center gap-3 rounded-[10px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('journals.validation') ? 'bg-surface text-brand-900' : 'text-brand-50 hover:bg-brand-800' }}">
+                                    <x-icon name="check-double" class="size-5" /><span>Validasi Jurnal</span>
+                                </a>
+                                <a href="{{ route('monitoring.teachers') }}" class="min-h-12 flex items-center gap-3 rounded-[10px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('monitoring.*') ? 'bg-surface text-brand-900' : 'text-brand-50 hover:bg-brand-800' }}">
+                                    <x-icon name="chart" class="size-5" /><span>Kinerja Guru</span>
                                 </a>
                             @endhasanyrole
+
+                            @hasanyrole('guru|waka_kurikulum|kepsek')
+                                <a href="{{ route('corrections.index') }}" class="min-h-12 flex items-center gap-3 rounded-[10px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('corrections.*') ? 'bg-surface text-brand-900' : 'text-brand-50 hover:bg-brand-800' }}">
+                                    <x-icon name="inbox" class="size-5" /><span>Permintaan Koreksi</span>
+                                </a>
+                            @endhasanyrole
+
+                            @hasanyrole('waka_kurikulum|kepsek|admin')
+                                <a href="{{ route('logs.index') }}" class="min-h-12 flex items-center gap-3 rounded-[10px] px-3.5 py-2.5 font-semibold {{ request()->routeIs('logs.*') ? 'bg-surface text-brand-900' : 'text-brand-50 hover:bg-brand-800' }}">
+                                    <x-icon name="list" class="size-5" /><span>Log Audit &amp; Sah</span>
+                                </a>
+                            @endhasanyrole
+
+                            @role('admin')
+                                <div class="pt-3 pb-1 px-3 text-sm font-semibold text-brand-200">Data Master</div>
+                                <a href="{{ route('admin.academic.index') }}" class="min-h-12 flex items-center gap-3 rounded-[10px] px-3.5 py-2.5 text-brand-50 hover:bg-brand-800"><x-icon name="calendar" class="size-5" /><span>Akademik &amp; Libur</span></a>
+                                <a href="{{ route('admin.teachers.index') }}" class="min-h-12 flex items-center gap-3 rounded-[10px] px-3.5 py-2.5 text-brand-50 hover:bg-brand-800"><x-icon name="users" class="size-5" /><span>Data Guru</span></a>
+                                <a href="{{ route('admin.class-groups.index') }}" class="min-h-12 flex items-center gap-3 rounded-[10px] px-3.5 py-2.5 text-brand-50 hover:bg-brand-800"><x-icon name="db" class="size-5" /><span>Rombongan Belajar</span></a>
+                                <a href="{{ route('admin.subjects.index') }}" class="min-h-12 flex items-center gap-3 rounded-[10px] px-3.5 py-2.5 text-brand-50 hover:bg-brand-800"><x-icon name="book" class="size-5" /><span>Mata Pelajaran</span></a>
+                                <a href="{{ route('admin.schedules.index') }}" class="min-h-12 flex items-center gap-3 rounded-[10px] px-3.5 py-2.5 text-brand-50 hover:bg-brand-800"><x-icon name="clock" class="size-5" /><span>Jadwal Blok</span></a>
+                                <div class="pt-3 pb-1 px-3 text-sm font-semibold text-brand-200">Pengguna &amp; Import</div>
+                                <a href="{{ route('admin.users.index') }}" class="min-h-12 flex items-center gap-3 rounded-[10px] px-3.5 py-2.5 text-brand-50 hover:bg-brand-800"><x-icon name="key" class="size-5" /><span>Akun &amp; Peran</span></a>
+                                <a href="{{ route('admin.imports.index') }}" class="min-h-12 flex items-center gap-3 rounded-[10px] px-3.5 py-2.5 text-brand-50 hover:bg-brand-800"><x-icon name="sheet" class="size-5" /><span>Import Excel</span></a>
+                            @endrole
                         </nav>
                     </div>
-
-                    <div class="flex items-center gap-2.5 shrink-0">
-                        <div class="text-right hidden sm:block leading-tight">
-                            <div class="text-xs font-semibold text-n-900">{{ $user->name }}</div>
-                            <div class="text-[11px] text-n-500">{{ $displayRoles }}</div>
-                        </div>
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button type="submit" class="min-h-11 md:min-h-9 inline-flex items-center gap-1.5 rounded-[10px] border border-n-400 bg-surface px-3 py-1.5 text-xs font-semibold text-n-800 hover:bg-n-50 cursor-pointer">
-                                <x-icon name="logout" class="size-3.5" />
-                                <span>Keluar</span>
-                            </button>
-                        </form>
-                    </div>
                 </div>
-            </header>
 
-            <main id="main-content" class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 pb-24 md:pb-8">
-                <x-toast />
-                @yield('content')
-            </main>
+                <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 {{ $isGuru ? 'pb-28 md:pb-10' : '' }}">
+                    <x-toast />
+                    @yield('content')
+                </main>
+            </div>
+        </div>
 
-            {{-- Mobile Sticky Bottom Navigation (Guru) --}}
-            <nav aria-label="Navigasi bawah guru" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-surface border-t border-n-200 shadow-[0_-4px_12px_rgb(23_22_19/0.06)]">
-                <div class="grid grid-cols-4 h-16">
-                    <a href="{{ route('dashboard') }}" class="flex flex-col items-center justify-center gap-1 text-[11px] font-semibold {{ request()->routeIs('dashboard') ? 'text-brand-700' : 'text-n-600' }}">
+        {{-- Navigasi Bawah Mobile untuk Guru (4 Menu Utama, Target Sentuh >= 48px) --}}
+        @if ($isGuru)
+            <nav aria-label="Navigasi bawah guru" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-surface border-t border-n-200 shadow-[0_-4px_14px_rgb(27_36_48/0.08)]">
+                <div class="grid grid-cols-4 min-h-16">
+                    <a href="{{ route('dashboard') }}" class="min-h-12 flex flex-col items-center justify-center gap-1 py-2 text-sm font-semibold {{ request()->routeIs('dashboard') ? 'text-brand-700' : 'text-n-700' }}">
                         <x-icon name="home" class="size-5" />
                         <span>Beranda</span>
                     </a>
-                    <a href="{{ route('journals.index') }}" class="flex flex-col items-center justify-center gap-1 text-[11px] font-semibold {{ request()->routeIs('journals.index', 'journals.edit', 'journals.show') ? 'text-brand-700' : 'text-n-600' }}">
+                    <a href="{{ route('journals.index') }}" class="min-h-12 flex flex-col items-center justify-center gap-1 py-2 text-sm font-semibold {{ request()->routeIs('journals.index', 'journals.edit', 'journals.show') ? 'text-brand-700' : 'text-n-700' }}">
                         <x-icon name="book" class="size-5" />
                         <span>Jurnal</span>
                     </a>
-                    @role('guru')
-                        <a href="{{ route('journals.create') }}" class="flex flex-col items-center justify-center gap-1 text-[11px] font-bold text-brand-700">
-                            <span class="inline-flex items-center justify-center size-8 rounded-full bg-brand-700 text-surface shadow-xs">
-                                <x-icon name="plus" class="size-4" />
-                            </span>
-                            <span>Isi Baru</span>
-                        </a>
-                    @endrole
-                    <a href="{{ route('corrections.index') }}" class="flex flex-col items-center justify-center gap-1 text-[11px] font-semibold {{ request()->routeIs('corrections.*') ? 'text-brand-700' : 'text-n-600' }}">
+                    <a href="{{ route('journals.create') }}" class="min-h-12 flex flex-col items-center justify-center gap-1 py-1.5 text-sm font-bold text-brand-700">
+                        <span class="inline-flex items-center justify-center size-8 rounded-full bg-brand-700 text-surface shadow-xs">
+                            <x-icon name="plus" class="size-4.5" />
+                        </span>
+                        <span>Isi Baru</span>
+                    </a>
+                    <a href="{{ route('corrections.index') }}" class="min-h-12 flex flex-col items-center justify-center gap-1 py-2 text-sm font-semibold {{ request()->routeIs('corrections.*') ? 'text-brand-700' : 'text-n-700' }}">
                         <x-icon name="inbox" class="size-5" />
                         <span>Koreksi</span>
                     </a>
@@ -380,39 +452,39 @@
         @endif
     @endauth
 
-    {{-- Global Reusable Confirmation Modal (Sah, Validasi, Kembalikan, Setujui/Tolak, Soft-Delete) --}}
+    {{-- Modal Konfirmasi Global (Sah, Validasi, Kembalikan, Setujui/Tolak, Soft-Delete) --}}
     <x-modal id="confirm-modal" title="Konfirmasi Pengesahan">
         <div class="flex items-start justify-between gap-3">
-            <h3 id="confirm-modal-title" class="text-lg font-bold text-n-900">Konfirmasi Pengesahan</h3>
+            <h3 id="confirm-modal-title" class="text-xl font-bold text-n-900">Konfirmasi Pengesahan</h3>
             <button type="button" onclick="closeConfirmModal()" aria-label="Tutup dialog"
-                class="min-h-10 min-w-10 -mr-2 -mt-2 inline-flex items-center justify-center rounded-full text-n-500 hover:bg-n-100 hover:text-n-800 cursor-pointer">
+                class="min-h-11 min-w-11 -mr-2 -mt-2 inline-flex items-center justify-center rounded-full text-n-600 hover:bg-n-100 hover:text-n-900 cursor-pointer">
                 <x-icon name="x" class="size-5" />
             </button>
         </div>
 
-        <div id="confirm-modal-summary" class="hidden mt-3 rounded-[10px] bg-n-50 border border-n-200 px-3.5 py-2.5 text-xs font-medium text-n-800"></div>
+        <div id="confirm-modal-summary" class="hidden mt-3 rounded-[10px] bg-n-50 border border-n-200 px-4 py-3 text-sm font-semibold text-n-900"></div>
 
-        <p id="confirm-modal-message" class="mt-2.5 text-sm text-n-600 leading-relaxed"></p>
+        <p id="confirm-modal-message" class="mt-3 text-base text-n-700 leading-relaxed"></p>
 
-        <div id="confirm-modal-legal" class="hidden mt-3.5 rounded-[10px] border border-brand-200 bg-brand-50 p-3 text-xs text-brand-900 leading-relaxed flex items-start gap-2.5">
-            <x-icon name="shield-check" class="size-4 text-brand-700 shrink-0 mt-0.5" />
+        <div id="confirm-modal-legal" class="hidden mt-4 rounded-[10px] border border-brand-200 bg-brand-50 p-3.5 text-sm text-brand-900 leading-relaxed flex items-start gap-2.5">
+            <x-icon name="shield-check" class="size-5 text-brand-700 shrink-0 mt-0.5" />
             <div>
                 <span class="font-semibold">Bukti Pengesahan Digital:</span>
                 Tindakan ini dicatat permanen ke log audit beserta <strong>nama lengkap, peran, alamat IP, waktu server, dan hash SHA-256</strong> isi jurnal.
             </div>
         </div>
 
-        <div id="confirm-modal-note-wrap" class="mt-4 hidden space-y-1.5">
-            <label id="confirm-modal-note-label" for="confirm-modal-note" class="block text-xs font-semibold text-n-700">Catatan</label>
-            <textarea id="confirm-modal-note" rows="3" class="w-full rounded-[10px] border border-n-400 bg-surface px-3.5 py-2.5 text-sm text-n-900 placeholder:text-n-500 focus:border-brand-600" placeholder="Masukkan catatan bila diperlukan..."></textarea>
-            <p id="confirm-modal-note-error" role="alert" class="hidden text-xs font-medium text-danger-700"></p>
+        <div id="confirm-modal-note-wrap" class="mt-4 hidden space-y-2">
+            <label id="confirm-modal-note-label" for="confirm-modal-note" class="block text-[0.9375rem] font-semibold text-n-800">Catatan</label>
+            <textarea id="confirm-modal-note" rows="3" class="w-full rounded-[10px] border-[1.5px] border-n-400 bg-surface px-3.5 py-2.5 text-base text-n-900 placeholder:text-n-500 focus:border-brand-600" placeholder="Masukkan catatan bila diperlukan..."></textarea>
+            <p id="confirm-modal-note-error" role="alert" class="hidden text-sm font-semibold text-danger-700"></p>
         </div>
 
-        <div class="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
-            <button type="button" onclick="closeConfirmModal()" class="min-h-11 px-4 py-2.5 text-sm font-semibold rounded-[10px] border border-n-400 bg-surface text-n-800 hover:bg-n-50 cursor-pointer">
+        <div class="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+            <button type="button" onclick="closeConfirmModal()" class="btn-interactive min-h-12 md:min-h-11 px-4 py-2.5 text-[0.9375rem] font-semibold rounded-[10px] border border-n-400 bg-surface text-n-800 hover:bg-n-50 cursor-pointer">
                 Batal
             </button>
-            <button type="button" id="confirm-modal-submit" class="min-h-11 px-5 py-2.5 text-sm font-semibold rounded-[10px] border border-brand-700 bg-brand-700 text-surface hover:bg-brand-800 cursor-pointer">
+            <button type="button" id="confirm-modal-submit" class="btn-interactive min-h-12 md:min-h-11 px-5 py-2.5 text-[0.9375rem] font-semibold rounded-[10px] border border-brand-700 bg-brand-700 text-surface hover:bg-brand-800 cursor-pointer">
                 Ya, Sahkan
             </button>
         </div>

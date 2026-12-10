@@ -191,11 +191,55 @@
     });
 
     // ---------------------------------------------------------
-    // 2. Mobile Navigation Drawer & User Menu Dropdown
+    // 2A. Collapsible Desktop Sidebar (Persisted in localStorage)
+    // ---------------------------------------------------------
+    const sidebarToggleBtn = document.getElementById('sidebar-collapse-btn');
+    const sidebarToggleLabel = document.getElementById('sidebar-collapse-label');
+
+    const syncSidebarToggleState = () => {
+        const collapsed = document.documentElement.classList.contains('sidebar-collapsed');
+        if (sidebarToggleBtn) {
+            sidebarToggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+            sidebarToggleBtn.setAttribute('aria-label', collapsed ? 'Buka menu samping' : 'Ciutkan menu samping');
+        }
+        if (sidebarToggleLabel) {
+            sidebarToggleLabel.textContent = collapsed ? 'Buka menu' : 'Ciutkan menu';
+        }
+    };
+
+    const toggleSidebarCollapse = () => {
+        const nextCollapsed = !document.documentElement.classList.contains('sidebar-collapsed');
+        document.documentElement.classList.toggle('sidebar-collapsed', nextCollapsed);
+        try {
+            localStorage.setItem('simpj_sidebar_collapsed', nextCollapsed ? '1' : '0');
+        } catch {}
+        syncSidebarToggleState();
+    };
+
+    sidebarToggleBtn?.addEventListener('click', toggleSidebarCollapse);
+    syncSidebarToggleState();
+
+    document.addEventListener('keydown', (e) => {
+        if (!sidebarToggleBtn) return;
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.key === '[' && window.innerWidth >= 1024) {
+            e.preventDefault();
+            toggleSidebarCollapse();
+        }
+    });
+
+    // ---------------------------------------------------------
+    // 2B. Mobile Navigation Drawer (Focus Trap + ESC + Overlay)
     // ---------------------------------------------------------
     const drawer = document.getElementById('mobile-nav-drawer');
+    let lastDrawerTrigger = null;
+
     const toggleDrawer = (open) => {
         if (!drawer) return;
+        if (open) {
+            lastDrawerTrigger = document.activeElement;
+        }
         drawer.classList.toggle('hidden', !open);
         document.body.style.overflow = open ? 'hidden' : '';
         document.querySelectorAll('[data-drawer-open]').forEach((btn) => {
@@ -204,6 +248,9 @@
         if (open) {
             const closeBtn = drawer.querySelector('[data-drawer-close]');
             closeBtn?.focus();
+        } else if (lastDrawerTrigger && typeof lastDrawerTrigger.focus === 'function') {
+            lastDrawerTrigger.focus();
+            lastDrawerTrigger = null;
         }
     };
 
@@ -214,10 +261,88 @@
         btn.addEventListener('click', () => toggleDrawer(false));
     });
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && drawer && !drawer.classList.contains('hidden')) {
+        if (!drawer || drawer.classList.contains('hidden')) return;
+        if (e.key === 'Escape') {
+            e.preventDefault();
             toggleDrawer(false);
+            return;
+        }
+        if (e.key === 'Tab') {
+            const focusables = getFocusable(drawer);
+            if (!focusables.length) return;
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
         }
     });
+
+    // ---------------------------------------------------------
+    // 2C. User Menu Dropdown & Text Scale Option (Normal / Besar)
+    // ---------------------------------------------------------
+    const userMenuBtn = document.querySelector('[data-user-menu-btn]');
+    const userMenuPanel = document.getElementById('user-menu-panel');
+
+    const closeUserMenu = () => {
+        if (!userMenuPanel || userMenuPanel.classList.contains('hidden')) return;
+        userMenuPanel.classList.add('hidden');
+        userMenuBtn?.setAttribute('aria-expanded', 'false');
+    };
+
+    userMenuBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!userMenuPanel) return;
+        const willOpen = userMenuPanel.classList.contains('hidden');
+        userMenuPanel.classList.toggle('hidden', !willOpen);
+        userMenuBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    });
+
+    document.addEventListener('click', (e) => {
+        if (userMenuPanel && !userMenuPanel.classList.contains('hidden')) {
+            if (!userMenuPanel.contains(e.target) && !userMenuBtn?.contains(e.target)) {
+                closeUserMenu();
+            }
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeUserMenu();
+        }
+    });
+
+    const syncTextScaleButtons = () => {
+        const isLarge = document.documentElement.classList.contains('text-scale-large');
+        document.querySelectorAll('[data-text-scale]').forEach((btn) => {
+            const target = btn.getAttribute('data-text-scale');
+            const active = (target === 'large' && isLarge) || (target === 'normal' && !isLarge);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            btn.classList.toggle('bg-brand-700', active);
+            btn.classList.toggle('text-surface', active);
+            btn.classList.toggle('border-brand-700', active);
+            btn.classList.toggle('bg-surface', !active);
+            btn.classList.toggle('text-n-800', !active);
+            btn.classList.toggle('border-n-300', !active);
+        });
+    };
+
+    document.querySelectorAll('[data-text-scale]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const scale = btn.getAttribute('data-text-scale');
+            const isLarge = scale === 'large';
+            document.documentElement.classList.toggle('text-scale-large', isLarge);
+            try {
+                localStorage.setItem('simpj_text_scale', isLarge ? 'large' : 'normal');
+            } catch {}
+            syncTextScaleButtons();
+        });
+    });
+    syncTextScaleButtons();
 
     // ---------------------------------------------------------
     // 3. Toast Dismiss
