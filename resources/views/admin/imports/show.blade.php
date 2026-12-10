@@ -55,21 +55,21 @@
 @endif
 
 {{-- Stepper Wizard Tahap 3 / 4 --}}
-<ol aria-label="Tahapan batch import" class="mb-5 grid grid-cols-2 lg:grid-cols-4 gap-3">
-    <li class="rounded-[12px] border border-ok-100 bg-ok-50/70 p-3 flex items-center gap-2.5 text-xs font-semibold text-ok-800">
-        <x-icon name="check-circle" class="size-4 shrink-0" />
+<ol aria-label="Tahapan batch import" class="mb-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <li class="rounded-[12px] border border-ok-700/25 bg-ok-50 p-3.5 flex items-center gap-2.5 text-sm font-semibold text-ok-800">
+        <x-icon name="check-circle" class="size-4.5 shrink-0" />
         <span>1. Unggah Selesai</span>
     </li>
-    <li class="rounded-[12px] border border-ok-100 bg-ok-50/70 p-3 flex items-center gap-2.5 text-xs font-semibold text-ok-800">
-        <x-icon name="check-circle" class="size-4 shrink-0" />
+    <li class="rounded-[12px] border border-ok-700/25 bg-ok-50 p-3.5 flex items-center gap-2.5 text-sm font-semibold text-ok-800">
+        <x-icon name="check-circle" class="size-4.5 shrink-0" />
         <span>2. Validasi Staging</span>
     </li>
-    <li class="rounded-[12px] border {{ $batch->status === 'preview' ? 'border-brand-500 bg-brand-50 text-brand-900' : 'border-ok-100 bg-ok-50/70 text-ok-800' }} p-3 flex items-center gap-2.5 text-xs font-semibold">
-        <span class="inline-flex size-5 items-center justify-center rounded-full {{ $batch->status === 'preview' ? 'bg-brand-700 text-surface' : 'bg-ok-700 text-surface' }} text-[11px]">3</span>
+    <li class="rounded-[12px] border {{ $batch->status === 'preview' ? 'border-brand-600 bg-brand-50 text-brand-900' : 'border-ok-700/25 bg-ok-50 text-ok-800' }} p-3.5 flex items-center gap-2.5 text-sm font-semibold">
+        <span class="inline-flex size-6 items-center justify-center rounded-full {{ $batch->status === 'preview' ? 'bg-brand-700 text-surface' : 'bg-ok-700 text-surface' }} text-sm">3</span>
         <span>3. Pratinjau Baris</span>
     </li>
-    <li class="rounded-[12px] border {{ $batch->status === 'confirmed' ? 'border-ok-700 bg-ok-50 text-ok-900' : 'border-n-200 bg-surface text-n-600' }} p-3 flex items-center gap-2.5 text-xs font-semibold">
-        <span class="inline-flex size-5 items-center justify-center rounded-full {{ $batch->status === 'confirmed' ? 'bg-ok-700 text-surface' : 'bg-n-200 text-n-700' }} text-[11px]">4</span>
+    <li class="rounded-[12px] border {{ $batch->status === 'confirmed' ? 'border-ok-700 bg-ok-50 text-ok-900' : 'border-n-200 bg-surface text-n-700' }} p-3.5 flex items-center gap-2.5 text-sm font-semibold">
+        <span class="inline-flex size-6 items-center justify-center rounded-full {{ $batch->status === 'confirmed' ? 'bg-ok-700 text-surface' : 'bg-n-200 text-n-800' }} text-sm">4</span>
         <span>{{ $batch->status === 'confirmed' ? '4. Selesai Tersimpan' : ($batch->status === 'cancelled' ? '4. Dibatalkan' : '4. Menunggu Konfirmasi') }}</span>
     </li>
 </ol>
@@ -86,53 +86,53 @@
 
 {{-- Filter Baris Client-Side --}}
 <div class="mb-4 flex flex-wrap items-center gap-2">
-    <span class="text-xs font-semibold text-n-600 mr-1">Tampilkan baris halaman ini:</span>
-    <button type="button" data-import-filter="all" class="min-h-9 rounded-full px-3 py-1 text-xs font-semibold bg-brand-700 text-surface cursor-pointer">
+    <span class="text-sm font-semibold text-n-700 mr-1">Tampilkan baris halaman ini:</span>
+    <button type="button" data-import-filter="all" class="min-h-11 rounded-full px-3.5 py-1.5 text-sm font-semibold bg-brand-700 text-surface cursor-pointer transition-colors">
         Semua ({{ $rows->count() }})
     </button>
-    <button type="button" data-import-filter="error" class="min-h-9 rounded-full px-3 py-1 text-xs font-semibold bg-n-100 text-n-700 hover:bg-n-200 cursor-pointer">
+    <button type="button" data-import-filter="error" class="min-h-11 rounded-full px-3.5 py-1.5 text-sm font-semibold bg-n-100 text-n-800 hover:bg-n-200 cursor-pointer transition-colors">
         Hanya Galat
     </button>
-    <button type="button" data-import-filter="valid" class="min-h-9 rounded-full px-3 py-1 text-xs font-semibold bg-n-100 text-n-700 hover:bg-n-200 cursor-pointer">
+    <button type="button" data-import-filter="valid" class="min-h-11 rounded-full px-3.5 py-1.5 text-sm font-semibold bg-n-100 text-n-800 hover:bg-n-200 cursor-pointer transition-colors">
         Hanya Valid
     </button>
 </div>
 
 <x-table caption="Pratinjau baris staging import">
-    <thead class="bg-n-50 text-xs font-semibold uppercase tracking-wide text-n-600">
+    <thead class="bg-n-50 text-sm font-semibold text-n-700 sticky top-0">
         <tr>
-            <th scope="col" class="px-4 py-3">Baris</th>
-            <th scope="col" class="px-4 py-3">Status</th>
-            <th scope="col" class="px-4 py-3">Data Baris (Staging)</th>
-            <th scope="col" class="px-4 py-3">Keterangan Validasi</th>
+            <th scope="col" class="px-4 py-3.5">Baris</th>
+            <th scope="col" class="px-4 py-3.5">Status</th>
+            <th scope="col" class="px-4 py-3.5">Data Baris (Staging)</th>
+            <th scope="col" class="px-4 py-3.5">Keterangan Validasi</th>
         </tr>
     </thead>
-    <tbody class="divide-y divide-n-200 text-xs">
+    <tbody class="divide-y divide-n-200 text-sm">
         @foreach ($rows as $row)
-            <tr data-import-row data-row-status="{{ $row->status }}" class="{{ $row->status === 'error' ? 'bg-danger-50/45' : 'hover:bg-n-50/70' }}">
-                <td class="px-4 py-3 font-mono font-semibold text-n-700 num-tabular">{{ $row->row_no }}</td>
-                <td class="px-4 py-3">
+            <tr data-import-row data-row-status="{{ $row->status }}" class="{{ $row->status === 'error' ? 'bg-danger-50/45' : 'hover:bg-brand-50/40 transition-colors duration-150' }}">
+                <td class="px-4 py-3.5 font-mono font-semibold text-n-800 num-tabular">{{ $row->row_no }}</td>
+                <td class="px-4 py-3.5">
                     <x-status-badge :status="$row->status" />
                 </td>
-                <td class="px-4 py-3">
+                <td class="px-4 py-3.5">
                     @if (is_array($row->payload))
                         <div class="flex flex-wrap gap-1.5">
                             @foreach ($row->payload as $k => $v)
-                                <span class="inline-flex items-center gap-1 rounded bg-n-100 border border-n-200 px-2 py-0.5 font-mono text-[11px] text-n-800">
-                                    <span class="text-n-500">{{ $k }}:</span>
+                                <span class="inline-flex items-center gap-1 rounded bg-n-100 border border-n-200 px-2.5 py-0.5 font-mono text-sm text-n-900">
+                                    <span class="text-n-600">{{ $k }}:</span>
                                     <span>{{ is_scalar($v) ? $v : json_encode($v, JSON_UNESCAPED_UNICODE) }}</span>
                                 </span>
                             @endforeach
                         </div>
                     @else
-                        <code class="font-mono text-n-700">{{ json_encode($row->payload, JSON_UNESCAPED_UNICODE) }}</code>
+                        <code class="font-mono text-n-800">{{ json_encode($row->payload, JSON_UNESCAPED_UNICODE) }}</code>
                     @endif
                 </td>
-                <td class="px-4 py-3">
+                <td class="px-4 py-3.5">
                     @if ($row->error_message)
-                        <span class="font-medium text-danger-800">{{ $row->error_message }}</span>
+                        <span class="font-semibold text-danger-800">{{ $row->error_message }}</span>
                     @else
-                        <span class="text-ok-800 font-medium">Siap disimpan</span>
+                        <span class="text-ok-800 font-semibold">Siap disimpan</span>
                     @endif
                 </td>
             </tr>
@@ -154,7 +154,7 @@
                     b.classList.toggle('bg-brand-700', active);
                     b.classList.toggle('text-surface', active);
                     b.classList.toggle('bg-n-100', !active);
-                    b.classList.toggle('text-n-700', !active);
+                    b.classList.toggle('text-n-800', !active);
                 });
                 rows.forEach((r) => {
                     const show = filter === 'all' || r.getAttribute('data-row-status') === filter;

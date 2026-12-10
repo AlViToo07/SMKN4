@@ -7,42 +7,43 @@
 
 <x-page-header
     title="Wizard Import Excel Data Master &amp; Jadwal"
+    breadcrumb="Import Excel"
     subtitle="Unggah spreadsheet ke area staging, periksa hasil validasi baris demi baris, lalu konfirmasi." />
 
 {{-- Stepper Wizard 4 Tahap --}}
-<ol aria-label="Tahapan import Excel" class="mb-5 grid grid-cols-2 lg:grid-cols-4 gap-3">
-    <li class="rounded-[12px] border border-brand-500 bg-brand-50 p-3.5 flex items-center gap-3">
-        <span class="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-surface">1</span>
+<ol aria-label="Tahapan import Excel" class="mb-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <li class="rounded-[12px] border border-brand-600 bg-brand-50 p-3.5 flex items-center gap-3">
+        <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-surface">1</span>
         <div>
-            <div class="text-xs font-bold text-brand-900">Unggah File</div>
-            <div class="text-[11px] text-brand-700">Pilih tipe &amp; file .xlsx/.csv</div>
+            <div class="text-sm font-bold text-brand-900">Unggah File</div>
+            <div class="text-sm text-brand-800">Pilih tipe &amp; berkas .xlsx/.csv</div>
         </div>
     </li>
     <li class="rounded-[12px] border border-n-200 bg-surface p-3.5 flex items-center gap-3">
-        <span class="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-n-200 text-xs font-bold text-n-700">2</span>
+        <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-n-200 text-sm font-bold text-n-800">2</span>
         <div>
-            <div class="text-xs font-semibold text-n-800">Validasi Staging</div>
-            <div class="text-[11px] text-n-500">Cek format &amp; bentrok otomatis</div>
+            <div class="text-sm font-semibold text-n-900">Validasi Staging</div>
+            <div class="text-sm text-n-600">Cek format &amp; bentrok otomatis</div>
         </div>
     </li>
     <li class="rounded-[12px] border border-n-200 bg-surface p-3.5 flex items-center gap-3">
-        <span class="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-n-200 text-xs font-bold text-n-700">3</span>
+        <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-n-200 text-sm font-bold text-n-800">3</span>
         <div>
-            <div class="text-xs font-semibold text-n-800">Pratinjau Baris</div>
-            <div class="text-[11px] text-n-500">Tinjau baris valid &amp; galat</div>
+            <div class="text-sm font-semibold text-n-900">Pratinjau Baris</div>
+            <div class="text-sm text-n-600">Tinjau baris valid &amp; galat</div>
         </div>
     </li>
     <li class="rounded-[12px] border border-n-200 bg-surface p-3.5 flex items-center gap-3">
-        <span class="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-n-200 text-xs font-bold text-n-700">4</span>
+        <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-n-200 text-sm font-bold text-n-800">4</span>
         <div>
-            <div class="text-xs font-semibold text-n-800">Konfirmasi</div>
-            <div class="text-[11px] text-n-500">Simpan upsert ke data master</div>
+            <div class="text-sm font-semibold text-n-900">Konfirmasi</div>
+            <div class="text-sm text-n-600">Simpan upsert ke data master</div>
         </div>
     </li>
 </ol>
 
 <x-alert variant="info" icon="shield-check" title="Aman (Mode Upsert — Tidak Pernah Menghapus Data Lama)" class="mb-6">
-    Mengonfirmasi hasil import hanya <strong>menambah atau memperbarui</strong> data dari baris yang berstatus valid. Data lama yang tidak tercantum di file <strong>tidak akan dihapus</strong>.
+    Mengonfirmasi hasil import hanya <strong>menambah atau memperbarui</strong> data dari baris yang berstatus valid. Data lama yang tidak tercantum di berkas <strong>tidak akan dihapus</strong>.
 </x-alert>
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
@@ -57,9 +58,9 @@
                 </x-select>
             </x-field>
 
-            <x-field label="Berkas (.xlsx, .xls, .csv)" name="file" :required="true" hint="Maksimal ukuran berkas 5 MB.">
+            <x-field label="Berkas (.xlsx, .xls, .csv)" for="imp-file" name="file" :required="true" hint="Maksimal ukuran berkas 5 MB.">
                 <input id="imp-file" type="file" name="file" accept=".xlsx,.xls,.csv" required
-                    class="w-full rounded-[10px] border border-dashed border-n-400 bg-n-50 p-3 text-xs text-n-700 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-700 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-surface hover:file:bg-brand-800 cursor-pointer">
+                    class="w-full rounded-[10px] border-[1.5px] border-dashed border-n-400 bg-n-50 p-3 text-sm text-n-800 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-700 file:px-3.5 file:py-2 file:text-sm file:font-semibold file:text-surface hover:file:bg-brand-800 cursor-pointer">
             </x-field>
 
             <x-button type="submit" variant="primary" icon="upload" class="w-full">
@@ -69,12 +70,12 @@
     </x-card>
 
     <x-card title="Unduh Template Excel (.xlsx)" subtitle="Gunakan format kolom persis seperti pada template resmi berikut (5 tipe data)." class="lg:col-span-2">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             @foreach ($types as $key => $info)
-                <div class="rounded-[12px] border border-n-200 bg-n-50/70 p-3.5 flex items-center justify-between gap-3">
+                <div class="rounded-[12px] border border-n-200 bg-n-50/80 p-4 flex items-center justify-between gap-3">
                     <div class="min-w-0">
-                        <div class="text-sm font-semibold text-n-900">{{ $info['label'] }}</div>
-                        <div class="mt-0.5 text-[11px] font-mono text-n-500 truncate" title="{{ implode(', ', $info['columns']) }}">
+                        <div class="text-base font-semibold text-n-900">{{ $info['label'] }}</div>
+                        <div class="mt-1 text-sm font-mono text-n-600 truncate" title="{{ implode(', ', $info['columns']) }}">
                             Kolom: {{ implode(', ', $info['columns']) }}
                         </div>
                     </div>
@@ -89,34 +90,34 @@
 
 <x-card title="Riwayat Batch Import" :padding="false">
     <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-n-200 text-sm text-left">
-            <thead class="bg-n-50 text-xs font-semibold uppercase tracking-wide text-n-600">
+        <table class="min-w-full divide-y divide-n-200 text-[0.9375rem] leading-[1.5] text-left">
+            <thead class="bg-n-50 text-sm font-semibold text-n-700 sticky top-0">
                 <tr>
-                    <th scope="col" class="px-5 py-3">Batch</th>
-                    <th scope="col" class="px-5 py-3">Tipe Data</th>
-                    <th scope="col" class="px-5 py-3">Nama File</th>
-                    <th scope="col" class="px-5 py-3">Status</th>
-                    <th scope="col" class="px-5 py-3">Ringkasan Baris (Total / Valid / Galat)</th>
-                    <th scope="col" class="px-5 py-3">Pengunggah</th>
-                    <th scope="col" class="px-5 py-3 text-right">Aksi</th>
+                    <th scope="col" class="px-5 py-3.5">Batch</th>
+                    <th scope="col" class="px-5 py-3.5">Tipe Data</th>
+                    <th scope="col" class="px-5 py-3.5">Nama File</th>
+                    <th scope="col" class="px-5 py-3.5">Status</th>
+                    <th scope="col" class="px-5 py-3.5">Ringkasan Baris (Total / Valid / Galat)</th>
+                    <th scope="col" class="px-5 py-3.5">Pengunggah</th>
+                    <th scope="col" class="px-5 py-3.5 text-right">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-n-200 num-tabular">
                 @forelse ($batches as $batch)
-                    <tr class="hover:bg-n-50/70 transition-colors">
-                        <td class="px-5 py-3.5 font-mono text-xs text-n-600">#{{ $batch->id }}</td>
-                        <td class="px-5 py-3.5 font-semibold text-n-900">{{ $types[$batch->type]['label'] ?? $batch->type }}</td>
-                        <td class="px-5 py-3.5 text-xs text-n-700">{{ $batch->file_name }}</td>
-                        <td class="px-5 py-3.5">
+                    <tr class="hover:bg-brand-50/40 transition-colors duration-150">
+                        <td class="px-5 py-4 font-mono text-sm text-n-700">#{{ $batch->id }}</td>
+                        <td class="px-5 py-4 font-semibold text-n-900">{{ $types[$batch->type]['label'] ?? $batch->type }}</td>
+                        <td class="px-5 py-4 text-sm text-n-800">{{ $batch->file_name }}</td>
+                        <td class="px-5 py-4">
                             <x-status-badge :status="$batch->status" />
                         </td>
-                        <td class="px-5 py-3.5 text-xs">
-                            <span class="font-semibold text-n-800">{{ $batch->total_rows }}</span> /
-                            <span class="font-semibold text-ok-700">{{ $batch->valid_rows }} valid</span> /
-                            <span class="font-semibold text-danger-700">{{ $batch->error_rows }} galat</span>
+                        <td class="px-5 py-4 text-sm">
+                            <span class="font-semibold text-n-900">{{ $batch->total_rows }}</span> /
+                            <span class="font-semibold text-ok-800">{{ $batch->valid_rows }} valid</span> /
+                            <span class="font-semibold text-danger-800">{{ $batch->error_rows }} galat</span>
                         </td>
-                        <td class="px-5 py-3.5 text-xs text-n-600">{{ $batch->user?->name }}</td>
-                        <td class="px-5 py-3.5 text-right">
+                        <td class="px-5 py-4 text-sm text-n-700">{{ $batch->user?->name }}</td>
+                        <td class="px-5 py-4 text-right">
                             <x-button size="sm" variant="secondary" :href="route('admin.imports.show', $batch)" icon="eye">
                                 Buka Pratinjau
                             </x-button>

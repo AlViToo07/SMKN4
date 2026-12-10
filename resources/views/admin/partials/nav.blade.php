@@ -10,13 +10,13 @@
     ];
 @endphp
 
-<nav aria-label="Navigasi Master Data Admin" class="mb-5 flex items-center gap-1.5 overflow-x-auto pb-1">
+<nav aria-label="Navigasi Master Data Admin" class="mb-5 flex items-center gap-2 overflow-x-auto pb-1">
     @foreach ($adminNav as $item)
         @php($active = request()->routeIs($item['match']))
         <a href="{{ route($item['route']) }}"
             @if($active) aria-current="page" @endif
-            class="min-h-10 inline-flex items-center gap-2 rounded-[10px] border px-3.5 py-2 text-xs font-semibold whitespace-nowrap transition-colors shrink-0 {{ $active ? 'bg-brand-700 border-brand-700 text-surface shadow-xs' : 'bg-surface border-n-200 text-n-700 hover:bg-n-50 hover:border-n-400' }}">
-            <x-icon :name="$item['icon']" class="size-3.5" />
+            class="btn-interactive min-h-11 inline-flex items-center gap-2 rounded-[10px] border px-4 py-2 text-sm font-semibold whitespace-nowrap shrink-0 {{ $active ? 'bg-brand-700 border-brand-700 text-surface shadow-[var(--shadow-card)]' : 'bg-surface border-n-200 text-n-800 hover:bg-n-50 hover:border-n-400' }}">
+            <x-icon :name="$item['icon']" class="size-4" />
             <span>{{ $item['label'] }}</span>
         </a>
     @endforeach

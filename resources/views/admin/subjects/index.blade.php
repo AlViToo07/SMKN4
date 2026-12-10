@@ -7,10 +7,11 @@
 
 <x-page-header
     title="Master Mata Pelajaran"
+    breadcrumb="Mata Pelajaran"
     subtitle="Kelola daftar mata pelajaran umum (semua jurusan) maupun kejuruan per tingkat." />
 
 <x-card title="Tambah Mata Pelajaran" class="mb-6">
-    <form method="POST" action="{{ route('admin.subjects.store') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+    <form method="POST" action="{{ route('admin.subjects.store') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
         @csrf
         <div class="lg:col-span-2">
             <x-field label="Nama Mata Pelajaran" for="sub-name" name="name" :required="true">
@@ -50,29 +51,29 @@
 </x-card>
 
 <x-table caption="Daftar mata pelajaran">
-    <thead class="bg-n-50 text-xs font-semibold uppercase tracking-wide text-n-600">
+    <thead class="bg-n-50 text-sm font-semibold text-n-700 sticky top-0">
         <tr>
-            <th scope="col" class="px-5 py-3">Nama Mata Pelajaran</th>
-            <th scope="col" class="px-5 py-3">Program</th>
-            <th scope="col" class="px-5 py-3">Kelompok</th>
-            <th scope="col" class="px-5 py-3">Tingkat</th>
-            <th scope="col" class="px-5 py-3 text-right">Aksi</th>
+            <th scope="col" class="px-5 py-3.5">Nama Mata Pelajaran</th>
+            <th scope="col" class="px-5 py-3.5">Program</th>
+            <th scope="col" class="px-5 py-3.5">Kelompok</th>
+            <th scope="col" class="px-5 py-3.5">Tingkat</th>
+            <th scope="col" class="px-5 py-3.5 text-right">Aksi</th>
         </tr>
     </thead>
     <tbody class="divide-y divide-n-200">
         @forelse ($subjects as $sub)
-            <tr class="hover:bg-n-50/70 transition-colors">
-                <td class="px-5 py-3.5 font-semibold text-n-900">{{ $sub->name }}</td>
-                <td class="px-5 py-3.5">
+            <tr class="hover:bg-brand-50/40 transition-colors duration-150">
+                <td class="px-5 py-4 font-semibold text-n-900">{{ $sub->name }}</td>
+                <td class="px-5 py-4">
                     @if ($sub->program)
                         <x-status-badge tone="brand">{{ $sub->program->code }}</x-status-badge>
                     @else
                         <x-status-badge tone="neutral">Umum</x-status-badge>
                     @endif
                 </td>
-                <td class="px-5 py-3.5 text-xs uppercase font-medium text-n-600">{{ $sub->group_type }}</td>
-                <td class="px-5 py-3.5 text-n-700 num-tabular">Kelas {{ $sub->grade }}</td>
-                <td class="px-5 py-3.5 text-right">
+                <td class="px-5 py-4 text-sm font-semibold text-n-700">{{ ucfirst($sub->group_type) }}</td>
+                <td class="px-5 py-4 text-n-800 num-tabular">Kelas {{ $sub->grade }}</td>
+                <td class="px-5 py-4 text-right">
                     <button type="button"
                         onclick="openConfirmModal({
                             formId: 'del-sub-{{ $sub->id }}',
@@ -83,7 +84,7 @@
                             variant: 'danger',
                             showNote: false
                         })"
-                        class="min-h-9 px-3 py-1.5 rounded-lg text-xs font-semibold text-danger-700 hover:bg-danger-50 cursor-pointer">
+                        class="min-h-10 px-3 py-1.5 rounded-lg text-sm font-semibold text-danger-700 hover:bg-danger-50 cursor-pointer">
                         Hapus
                     </button>
                     <form id="del-sub-{{ $sub->id }}" method="POST" action="{{ route('admin.subjects.destroy', $sub) }}" class="hidden">
