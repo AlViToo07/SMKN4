@@ -5,28 +5,17 @@ namespace App\Services;
 use App\Models\Holiday;
 use App\Models\Schedule;
 use App\Models\Semester;
+use App\Models\Teacher;
 use App\Models\TeacherJournal;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 class DashboardKpiService
 {
     /**
-     * Compute the 4 SIMPJ v2 dashboard KPIs and operational lists for a given date.
+     * Monitoring kinerja pengisian jurnal pembelajaran untuk satu tanggal.
      *
-     * @return array{
-     *   date: string,
-     *   semester: ?Semester,
-     *   is_effective_day: bool,
-     *   holiday: ?Holiday,
-     *   kpi_teacher_attendance: array{present:int, scheduled:int, percentage:?float},
-     *   kpi_student_attendance: array{hadir:int, izin:int, sakit:int, alpa:int, dispensasi:int, total:int, percentage:?float},
-     *   kpi_teacher_availability: array{assigned:int, total:int, percentage:?float},
-     *   kpi_journal_execution: array{completed:int, scheduled:int, percentage:?float},
-     *   schedules_without_teacher: Collection,
-     *   unfilled_journals: Collection
-     * }
+     * @return array<string, mixed>
      */
     public function forDate(CarbonInterface $date, ?Semester $semester = null): array
     {
@@ -37,107 +26,53 @@ class DashboardKpiService
             ?? Semester::current();
 
         $holiday = $semester
-            ? Holiday::query()
-                ->where('semester_id', $semester->id)
-                ->whereDate('date', $date->toDateString())
-                ->first()
+            ? Holiday::query()->where('semester_id', $semester->id)->whereDate('date', $date->toDateString())->first()
             : null;
 
         $isEffectiveDay = $date->dayOfWeekIso <= 5 && $holiday === null;
 
-        // KPI 3: Ketersediaan guru (berlaku kapan saja di semester aktif)
-        $totalActiveSchedules = $semester
-            ? Schedule::query()->where('semester_id', $semester->id)->where('active', true)->count()
-            : 0;
-        $assignedSchedules = $semester
-            ? Schedule::query()->where('semester_id', $semester->id)->where('active', true)->whereNotNull('teacher_id')->count()
-            : 0;
+        $activeSchedules = $semester
+            ? Schedule::query()->where('semester_id', $semester->id)->where('active', true)
+            : null;
 
-        $schedulesWithoutTeacher = $semester
-            ? Schedule::query()
-                ->where('semester_id', $semester->id)
-                ->where('active', true)
-                ->whereNull('teacher_id')
+        // KPI 3: ketersediaan guru pada jadwal aktif.
+        $totalActive = $activeSchedules ? (clone $activeSchedules)->count() : 0;
+        $assigned = $activeSchedules ? (clone $activeSchedules)->whereNotNull('teacher_id')->count() : 0;
+
+        $schedulesWithoutTeacher = $activeSchedules
+            ? (clone $activeSchedules)->whereNull('teacher_id')
                 ->with(['classGroup.program', 'subject'])
-                ->orderBy('day_of_week')
-                ->orderBy('period_start')
-                ->get()
+                ->orderBy('day_of_week')->orderBy('period_start')->get()
             : collect();
 
-        // KPI 1, 2, 4 pada tanggal terpilih
-        $scheduledTeacherIds = ($semester && $isEffectiveDay)
-            ? Schedule::query()
-                ->where('semester_id', $semester->id)
-                ->where('day_of_week', $date->dayOfWeekIso)
-                ->where('active', true)
-                ->whereNotNull('teacher_id')
-                ->distinct()
-                ->pluck('teacher_id')
+        $daySchedules = ($activeSchedules && $isEffectiveDay)
+            ? (clone $activeSchedules)->where('day_of_week', $date->dayOfWeekIso)
+                ->with(['classGroup.program', 'subject', 'teacher'])
+                ->orderBy('period_start')->get()
             : collect();
 
-        $semesterScheduleIds = $semester
-            ? Schedule::query()->where('semester_id', $semester->id)->where('active', true)->pluck('id')
-            : collect();
+        $dayJournals = TeacherJournal::query()
+            ->whereDate('date', $date->toDateString())
+            ->with(['teacher', 'classGroup.program', 'subject'])
+            ->get();
 
-        $presentTeacherCount = ($semester && $isEffectiveDay && $scheduledTeacherIds->isNotEmpty())
-            ? TeacherJournal::query()
-                ->where(function ($q) use ($semesterScheduleIds): void {
-                    $q->whereIn('schedule_id', $semesterScheduleIds)
-                        ->orWhereNull('schedule_id');
-                })
-                ->whereDate('date', $date->toDateString())
-                ->whereIn('session_status', [TeacherJournal::SESSION_HELD, TeacherJournal::SESSION_REPLACED])
-                ->whereNotNull('teacher_id')
-                ->distinct('teacher_id')
-                ->count('teacher_id')
-            : 0;
-
-        $studentAgg = DB::table('attendance_records as r')
-            ->join('daily_attendances as d', 'd.id', '=', 'r.daily_attendance_id')
-            ->whereDate('d.date', $date->toDateString())
-            ->selectRaw("
-                COUNT(*) as total,
-                COALESCE(SUM(CASE WHEN r.status = 'H' THEN 1 ELSE 0 END), 0) as hadir,
-                COALESCE(SUM(CASE WHEN r.status = 'I' THEN 1 ELSE 0 END), 0) as izin,
-                COALESCE(SUM(CASE WHEN r.status = 'S' THEN 1 ELSE 0 END), 0) as sakit,
-                COALESCE(SUM(CASE WHEN r.status = 'A' THEN 1 ELSE 0 END), 0) as alpa,
-                COALESCE(SUM(CASE WHEN r.status = 'D' THEN 1 ELSE 0 END), 0) as dispensasi
-            ")
-            ->first();
-
-        $totalStudentRecords = (int) ($studentAgg->total ?? 0);
-        $hadirCount = (int) ($studentAgg->hadir ?? 0);
-
-        $daySchedules = ($semester && $isEffectiveDay)
-            ? Schedule::query()
-                ->where('semester_id', $semester->id)
-                ->where('day_of_week', $date->dayOfWeekIso)
-                ->where('active', true)
-                ->with(['classGroup', 'subject', 'teacher'])
-                ->orderBy('period_start')
-                ->get()
-            : collect();
-
-        $dayScheduleIds = $daySchedules->pluck('id');
-
-        $existingJournalScheduleIds = $dayScheduleIds->isNotEmpty()
-            ? TeacherJournal::query()
-                ->whereDate('date', $date->toDateString())
-                ->whereIn('schedule_id', $dayScheduleIds)
-                ->pluck('schedule_id')
-            : collect();
-
-        $completedJournalCount = $dayScheduleIds->isNotEmpty()
-            ? TeacherJournal::query()
-                ->whereDate('date', $date->toDateString())
-                ->whereIn('schedule_id', $dayScheduleIds)
-                ->whereIn('status', [TeacherJournal::STATUS_SIGNED, TeacherJournal::STATUS_VALIDATED])
-                ->count()
-            : 0;
+        $journalsBySchedule = $dayJournals->whereNotNull('schedule_id')->keyBy('schedule_id');
 
         $unfilledJournals = $daySchedules
-            ->reject(fn (Schedule $s) => $existingJournalScheduleIds->contains($s->id))
+            ->reject(fn (Schedule $s) => $journalsBySchedule->has($s->id))
             ->values();
+
+        $filledScheduled = $daySchedules->filter(fn (Schedule $s) => $journalsBySchedule->has($s->id))->count();
+        $completed = $dayJournals->whereIn('status', [TeacherJournal::STATUS_SIGNED, TeacherJournal::STATUS_VALIDATED])->count();
+        $validated = $dayJournals->where('status', TeacherJournal::STATUS_VALIDATED)->count();
+        $waitingValidation = $dayJournals->where('status', TeacherJournal::STATUS_SIGNED)->count();
+
+        // KPI 1: guru terjadwal yang sudah mengisi jurnal (terlaksana/diganti).
+        $scheduledTeacherIds = $daySchedules->pluck('teacher_id')->filter()->unique();
+        $presentTeacherIds = $dayJournals
+            ->whereIn('session_status', [TeacherJournal::SESSION_HELD, TeacherJournal::SESSION_REPLACED])
+            ->pluck('teacher_id')->filter()->unique();
+        $presentTeacherCount = $scheduledTeacherIds->intersect($presentTeacherIds)->count();
 
         return [
             'date' => $date->toDateString(),
@@ -147,37 +82,98 @@ class DashboardKpiService
             'kpi_teacher_attendance' => [
                 'present' => $presentTeacherCount,
                 'scheduled' => $scheduledTeacherIds->count(),
-                'percentage' => $scheduledTeacherIds->count() > 0
-                    ? round($presentTeacherCount / $scheduledTeacherIds->count() * 100, 1)
-                    : null,
+                'percentage' => $this->pct($presentTeacherCount, $scheduledTeacherIds->count()),
             ],
-            'kpi_student_attendance' => [
-                'hadir' => $hadirCount,
-                'izin' => (int) ($studentAgg->izin ?? 0),
-                'sakit' => (int) ($studentAgg->sakit ?? 0),
-                'alpa' => (int) ($studentAgg->alpa ?? 0),
-                'dispensasi' => (int) ($studentAgg->dispensasi ?? 0),
-                'total' => $totalStudentRecords,
-                'percentage' => $totalStudentRecords > 0
-                    ? round($hadirCount / $totalStudentRecords * 100, 1)
-                    : null,
+            'kpi_journal_filled' => [
+                'filled' => $filledScheduled,
+                'scheduled' => $daySchedules->count(),
+                'percentage' => $this->pct($filledScheduled, $daySchedules->count()),
             ],
             'kpi_teacher_availability' => [
-                'assigned' => $assignedSchedules,
-                'total' => $totalActiveSchedules,
-                'percentage' => $totalActiveSchedules > 0
-                    ? round($assignedSchedules / $totalActiveSchedules * 100, 1)
-                    : null,
+                'assigned' => $assigned,
+                'total' => $totalActive,
+                'percentage' => $this->pct($assigned, $totalActive),
             ],
             'kpi_journal_execution' => [
-                'completed' => $completedJournalCount,
+                'completed' => $completed,
                 'scheduled' => $daySchedules->count(),
-                'percentage' => $daySchedules->count() > 0
-                    ? round($completedJournalCount / $daySchedules->count() * 100, 1)
-                    : null,
+                'percentage' => $this->pct($completed, $daySchedules->count()),
+            ],
+            'journal_summary' => [
+                'total' => $dayJournals->count(),
+                'validated' => $validated,
+                'waiting_validation' => $waitingValidation,
+                'teacher_absent' => $dayJournals->where('session_status', TeacherJournal::SESSION_TEACHER_ABSENT)->count(),
             ],
             'schedules_without_teacher' => $schedulesWithoutTeacher,
             'unfilled_journals' => $unfilledJournals,
         ];
+    }
+
+    /**
+     * Kinerja setiap guru pada rentang tanggal: jadwal vs jurnal terisi, disahkan, divalidasi.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function teacherPerformance(CarbonInterface $from, CarbonInterface $to, ?Semester $semester = null): Collection
+    {
+        $semester ??= Semester::current();
+
+        $holidays = $semester
+            ? Holiday::query()->where('semester_id', $semester->id)
+                ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+                ->pluck('date')->map(fn ($d) => $d->toDateString())->all()
+            : [];
+
+        // Jumlah kemunculan tiap hari kerja (Sen-Jum) non-libur pada rentang.
+        $dayCounts = array_fill(1, 5, 0);
+        for ($d = $from->copy(); $d->lte($to); $d->addDay()) {
+            if ($d->dayOfWeekIso <= 5 && ! in_array($d->toDateString(), $holidays, true)) {
+                $dayCounts[$d->dayOfWeekIso]++;
+            }
+        }
+
+        $schedules = $semester
+            ? Schedule::query()->where('semester_id', $semester->id)->where('active', true)
+                ->whereNotNull('teacher_id')->get()
+            : collect();
+
+        $expectedByTeacher = [];
+        foreach ($schedules as $s) {
+            $expectedByTeacher[$s->teacher_id] = ($expectedByTeacher[$s->teacher_id] ?? 0)
+                + ($dayCounts[$s->day_of_week] ?? 0);
+        }
+
+        $journals = TeacherJournal::query()
+            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->whereNotNull('teacher_id')
+            ->get()
+            ->groupBy('teacher_id');
+
+        return Teacher::query()->where('active', true)->orderBy('name')->get()
+            ->map(function (Teacher $t) use ($expectedByTeacher, $journals): array {
+                $mine = $journals->get($t->id, collect());
+                $expected = $expectedByTeacher[$t->id] ?? 0;
+                $filled = $mine->count();
+
+                return [
+                    'teacher' => $t,
+                    'expected' => $expected,
+                    'filled' => $filled,
+                    'fill_rate' => $this->pct(min($filled, $expected), $expected),
+                    'signed' => $mine->where('status', TeacherJournal::STATUS_SIGNED)->count(),
+                    'validated' => $mine->where('status', TeacherJournal::STATUS_VALIDATED)->count(),
+                    'returned' => $mine->where('status', TeacherJournal::STATUS_RETURNED)->count(),
+                    'draft' => $mine->where('status', TeacherJournal::STATUS_DRAFT)->count(),
+                    'absent' => $mine->where('session_status', TeacherJournal::SESSION_TEACHER_ABSENT)->count(),
+                ];
+            })
+            ->filter(fn (array $r) => $r['expected'] > 0 || $r['filled'] > 0)
+            ->values();
+    }
+
+    private function pct(int $part, int $total): ?float
+    {
+        return $total > 0 ? round($part / $total * 100, 1) : null;
     }
 }

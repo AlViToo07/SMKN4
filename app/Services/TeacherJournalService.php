@@ -47,7 +47,8 @@ class TeacherJournalService
             }
         }
 
-        $this->validateJournalContent($data, $actor->teacher?->id);
+        $actorTeacherId = $actor->teacher?->id;
+        $this->validateJournalContent($data, $actorTeacherId);
 
         if ((int) $data['period_start'] > (int) $data['period_end']) {
             throw ValidationException::withMessages([
@@ -63,7 +64,7 @@ class TeacherJournalService
 
         return DB::transaction(function () use ($data, $date, $actor): TeacherJournal {
             $sessionStatus = $data['session_status'] ?? TeacherJournal::SESSION_HELD;
-            $teacherId = $data['teacher_id'] ?? $actor->teacher?->id;
+            $teacherId = $actor->teacher?->id;
 
             $journal = TeacherJournal::query()->create([
                 'schedule_id' => null,
@@ -114,7 +115,7 @@ class TeacherJournalService
 
         return DB::transaction(function () use ($journal, $data, $actor): TeacherJournal {
             $sessionStatus = $data['session_status'] ?? $journal->session_status;
-            $teacherId = $data['teacher_id'] ?? $journal->teacher_id ?? $actor->teacher?->id;
+            $teacherId = $journal->teacher_id ?? $actor->teacher?->id;
 
             $journal->fill([
                 'class_group_id' => $data['class_group_id'] ?? $journal->class_group_id,
@@ -188,13 +189,13 @@ class TeacherJournalService
                 ]);
             }
 
-            $this->validateJournalContent($data, $schedule->teacher_id ?? $actor->teacher?->id);
+            $teacherId = $journal?->teacher_id ?? $actor->teacher?->id;
+            $this->validateJournalContent($data, $teacherId);
 
             $sessionStatus = $data['session_status'] ?? TeacherJournal::SESSION_HELD;
             $absenceReason = $sessionStatus === TeacherJournal::SESSION_TEACHER_ABSENT
                 ? ($data['absence_reason'] ?? null)
                 : null;
-            $teacherId = $data['teacher_id'] ?? $schedule->teacher_id ?? $actor->teacher?->id;
 
             if (! $journal) {
                 $journal = new TeacherJournal([
@@ -248,10 +249,9 @@ class TeacherJournalService
             ]);
         }
 
-        $teacherId = $data['teacher_id'] ?? $defaultTeacherId;
-        if (in_array($sessionStatus, [TeacherJournal::SESSION_HELD, TeacherJournal::SESSION_REPLACED], true) && empty($teacherId)) {
+        if (in_array($sessionStatus, [TeacherJournal::SESSION_HELD, TeacherJournal::SESSION_REPLACED], true) && empty($defaultTeacherId)) {
             throw ValidationException::withMessages([
-                'teacher_id' => 'Guru pelaksana wajib diisi untuk sesi terlaksana/digantikan.',
+                'teacher_id' => 'Akun pengguna harus terhubung dengan profil guru aktif.',
             ]);
         }
 

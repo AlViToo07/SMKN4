@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hi-fi 1 — Dashboard Guru (mobile) · SIMPJ</title>
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+<script src="sprite.js"></script>
+<div class="pagehead">
+  <a href="index.html" class="sm">← Semua mockup</a>
+  <h1 class="x2 bb mt8">Hi-fi 1 — Dashboard Guru (360 px, mobile-first)</h1>
+  <p class="muted sm">Peran: <b>guru</b> · Layar: <code>/dashboard</code> · Satu baris = satu keadaan = satu aksi utama.</p>
+</div>
+
+<div class="stage">
+  <!-- ============ PHONE ============ -->
+  <div class="phone" aria-label="Contoh tampilan ponsel">
+    <div class="phone-screen">
+      <header class="p-top">
+        <div class="brand" style="padding:0;color:var(--color-brand-800)"><span class="logo" style="background:var(--color-brand-700);color:#fff">S4</span><span>SIMPJ</span></div>
+        <span class="chip chip-sem grow" style="justify-content:center;flex:0 1 auto"><svg class="ic"><use href="#i-calendar"/></svg>2026/2027 · Ganjil</span>
+        <span class="avatar" style="margin-left:auto" aria-label="Menu akun Budi Santoso">BS</span>
+      </header>
+
+      <main class="p-body">
+        <div>
+          <h1 class="xl bb">Selamat pagi, Pak Budi</h1>
+          <p class="muted sm">Rabu, 9 Desember 2026</p>
+        </div>
+
+        <!-- Needs-attention banner (appears only when something is returned) -->
+        <div class="banner bn-warn" role="status">
+          <svg class="ic ic-lg"><use href="#i-uturn"/></svg>
+          <div class="grow">
+            <b>1 jurnal dikembalikan, perlu Anda revisi.</b>
+            <div><a href="#r" style="color:inherit;font-weight:700">Lihat catatan dari Waka Kurikulum →</a></div>
+          </div>
+        </div>
+
+        <div class="row between">
+          <h2 class="lg bb">Jadwal Mengajar Saya</h2>
+          <span class="muted sm num">5 jadwal</span>
+        </div>
+
+        <!-- Row 1: validated -->
+        <article class="card sched s-valid">
+          <div class="row between"><span class="time">Jam ke-1 s/d 2 · 07.00–08.30</span>
+            <span class="badge st-valid"><svg class="ic"><use href="#i-shield-check"/></svg>Divalidasi</span></div>
+          <div><div class="b lg">Pemrograman Web</div><div class="muted sm">XI TKJ 2 · Lab Komputer 1</div></div>
+          <a class="btn btn-secondary btn-block" href="#">Lihat Jurnal</a>
+        </article>
+
+        <!-- Row 2: returned (revisi) -->
+        <article class="card sched s-return" id="r">
+          <div class="row between"><span class="time">Jam ke-3 s/d 4 · 08.30–10.00</span>
+            <span class="badge st-return"><svg class="ic"><use href="#i-uturn"/></svg>Dikembalikan</span></div>
+          <div><div class="b lg">Gambar Teknik Mesin</div><div class="muted sm">X TM 1 · Bengkel TM 1</div></div>
+          <p class="sm" style="background:var(--color-warn-50);border-radius:8px;padding:8px 10px;color:var(--color-warn-800)"><b>Catatan:</b> “Lengkapi uraian kegiatan dan sumber belajar.”</p>
+          <a class="btn btn-warn btn-block" href="#"><svg class="ic"><use href="#i-pencil"/></svg>Revisi Jurnal</a>
+        </article>
+
+        <!-- Row 3: not filled yet — highlighted as next/soon -->
+        <article class="card sched s-empty" style="box-shadow:0 0 0 2px var(--color-brand-200)">
+          <div class="row between"><span class="time">Jam ke-5 s/d 6 · 10.15–11.45</span>
+            <span class="badge st-empty"><svg class="ic"><use href="#i-clock"/></svg>Belum diisi</span></div>
+          <div><div class="b lg">Basis Data</div><div class="muted sm">XII RPL 1 · Lab Komputer 2</div></div>
+          <div class="sm" style="color:var(--color-brand-800);font-weight:600"><svg class="ic" style="vertical-align:-3px"><use href="#i-clock"/></svg> Mulai 10 menit lagi</div>
+          <a class="btn btn-primary btn-block" href="create-journal.html"><svg class="ic"><use href="#i-plus"/></svg>Isi Jurnal</a>
+        </article>
+
+        <!-- Row 4: draft -->
+        <article class="card sched s-draft">
+          <div class="row between"><span class="time">Jam ke-7 s/d 8 · 12.30–14.00</span>
+            <span class="badge st-draft"><svg class="ic"><use href="#i-pencil"/></svg>Draf</span></div>
+          <div><div class="b lg">Administrasi Sistem Jaringan</div><div class="muted sm">XI TKJ 1 · Lab Jaringan</div></div>
+          <a class="btn btn-primary btn-block" href="#">Lanjutkan</a>
+        </article>
+
+        <!-- Row 5: signed -->
+        <article class="card sched s-signed">
+          <div class="row between"><span class="time">Jam ke-9 · 14.00–14.45</span>
+            <span class="badge st-signed"><svg class="ic"><use href="#i-doc-check"/></svg>Disahkan</span></div>
+          <div><div class="b lg">Pemrograman Web</div><div class="muted sm">XI TKJ 3 · Lab Komputer 1</div></div>
+          <div class="muted sm">Menunggu validasi Waka Kurikulum / Kepala Sekolah</div>
+          <a class="btn btn-secondary btn-block" href="#">Lihat Jurnal</a>
+        </article>
+
+        <p class="muted sm" style="text-align:center;padding:4px 0 12px">Mengajar di luar jadwal? Pakai tombol <b>+</b> di bawah untuk membuat jurnal mandiri.</p>
+      </main>
+
+      <nav class="bottomnav" aria-label="Navigasi utama">
+        <a class="bn" href="#" aria-current="page"><svg class="ic"><use href="#i-home"/></svg>Beranda</a>
+        <a class="bn" href="#"><svg class="ic"><use href="#i-book"/></svg>Jurnal</a>
+        <a class="bn bn-add" href="create-journal.html" aria-label="Buat jurnal baru"><span class="plus"><svg class="ic ic-lg"><use href="#i-plus"/></svg></span>Baru</a>
+        <a class="bn" href="#"><svg class="ic"><use href="#i-inbox"/></svg>Koreksi</a>
+        <a class="bn" href="#"><svg class="ic"><use href="#i-user"/></svg>Akun</a>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ============ ANNOTATIONS ============ -->
+  <aside class="col" style="max-width:420px;gap:16px">
+    <div class="note">
+      <h3>Keputusan desain</h3>
+      <ul>
+        <li><b>Satu baris, satu aksi utama.</b> Isi Jurnal · Lanjutkan · Revisi = tombol <i>solid</i>. Lihat = tombol <i>outline</i> (aksi tidak mendesak).</li>
+        <li><b>Status = ikon + teks + garis kiri kartu.</b> Warna tidak pernah jadi satu-satunya penanda (WCAG 1.4.1).</li>
+        <li><b>Banner “dikembalikan”</b> muncul di atas hanya bila ada; membawa catatan reviewer langsung ke jari guru.</li>
+        <li><b>Kartu “belum diisi” terdekat</b> diberi cincin biru dan hitung mundur — guru punya ±60 detik.</li>
+        <li><b>Bottom nav 5 item</b>, tombol <b>+ Baru</b> di tengah (zona jempol). Semua target ≥ 44 px.</li>
+        <li>Semester aktif selalu terlihat di header (chip). Bila belum diatur: chip kuning “Semester belum diatur”.</li>
+      </ul>
+    </div>
+    <div class="note" style="background:#F0F6FF;border-color:#C4D6F2;color:#1E3262">
+      <h3>Urutan kartu</h3>
+      <ul>
+        <li>Default: urut jam. Banner di atas menampung yang butuh tindakan (Dikembalikan).</li>
+        <li>Hari libur/akhir pekan → ganti daftar dengan <i>empty state</i> “Hari ini tidak ada kegiatan belajar (Libur: …)”.</li>
+        <li>Tidak ada jadwal sama sekali → empty state + tombol “Buat Jurnal Mandiri”.</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+</body>
+</html>

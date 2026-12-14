@@ -15,7 +15,6 @@ class ImportBatch extends Model
         'programs',
         'teachers',
         'class_groups',
-        'students',
         'subjects',
         'schedules',
     ];

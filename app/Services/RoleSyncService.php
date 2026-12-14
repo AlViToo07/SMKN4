@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\ClassGroup;
 use App\Models\Teacher;
 use App\Models\User;
 use Spatie\Permission\Models\Role;
@@ -11,14 +10,27 @@ class RoleSyncService
 {
     public const ROLE_ADMIN = 'admin';
     public const ROLE_GURU = 'guru';
-    public const ROLE_WALI_KELAS = 'wali_kelas';
-    public const ROLE_WAKA_KEPSEK = 'waka_kepsek';
+    public const ROLE_WAKA_KURIKULUM = 'waka_kurikulum';
+    public const ROLE_KEPSEK = 'kepsek';
 
     public const ALL_ROLES = [
         self::ROLE_ADMIN,
         self::ROLE_GURU,
-        self::ROLE_WALI_KELAS,
-        self::ROLE_WAKA_KEPSEK,
+        self::ROLE_WAKA_KURIKULUM,
+        self::ROLE_KEPSEK,
+    ];
+
+    /** Peran yang memonitor dan memvalidasi jurnal guru. */
+    public const MONITOR_ROLES = [
+        self::ROLE_WAKA_KURIKULUM,
+        self::ROLE_KEPSEK,
+    ];
+
+    /** Peran yang ditetapkan manual oleh admin. */
+    public const MANUAL_ROLES = [
+        self::ROLE_ADMIN,
+        self::ROLE_WAKA_KURIKULUM,
+        self::ROLE_KEPSEK,
     ];
 
     public function ensureRolesExist(): void
@@ -28,6 +40,7 @@ class RoleSyncService
         }
     }
 
+    /** Role `guru` otomatis bila akun terhubung ke profil guru aktif. */
     public function syncUserAutoRoles(?User $user): void
     {
         if (! $user) {
@@ -41,43 +54,18 @@ class RoleSyncService
             ->whereNull('deleted_at')
             ->first();
 
-        if ($teacher && $teacher->active) {
-            if (! $user->hasRole(self::ROLE_GURU)) {
-                $user->assignRole(self::ROLE_GURU);
-            }
-        } else {
-            if ($user->hasRole(self::ROLE_GURU)) {
-                $user->removeRole(self::ROLE_GURU);
-            }
-        }
+        $shouldBeGuru = $teacher && $teacher->active;
 
-        $isHomeroom = false;
-        if ($teacher && $teacher->active) {
-            $isHomeroom = ClassGroup::query()
-                ->where('homeroom_teacher_id', $teacher->id)
-                ->where('active', true)
-                ->whereNull('deleted_at')
-                ->exists();
-        }
-
-        if ($isHomeroom) {
-            if (! $user->hasRole(self::ROLE_WALI_KELAS)) {
-                $user->assignRole(self::ROLE_WALI_KELAS);
-            }
-        } else {
-            if ($user->hasRole(self::ROLE_WALI_KELAS)) {
-                $user->removeRole(self::ROLE_WALI_KELAS);
-            }
+        if ($shouldBeGuru && ! $user->hasRole(self::ROLE_GURU)) {
+            $user->assignRole(self::ROLE_GURU);
+        } elseif (! $shouldBeGuru && $user->hasRole(self::ROLE_GURU)) {
+            $user->removeRole(self::ROLE_GURU);
         }
     }
 
     public function syncForTeacher(?Teacher $teacher): void
     {
-        if (! $teacher) {
-            return;
-        }
-
-        if ($teacher->user_id) {
+        if ($teacher?->user_id) {
             $this->syncUserAutoRoles(User::find($teacher->user_id));
         }
     }

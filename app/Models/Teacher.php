@@ -42,19 +42,9 @@ class Teacher extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function homeroomClassGroups(): HasMany
-    {
-        return $this->hasMany(ClassGroup::class, 'homeroom_teacher_id');
-    }
-
     public function schedules(): HasMany
     {
         return $this->hasMany(Schedule::class);
-    }
-
-    public function dailyAttendances(): HasMany
-    {
-        return $this->hasMany(DailyAttendance::class, 'responsible_teacher_id');
     }
 
     public function teacherJournals(): HasMany

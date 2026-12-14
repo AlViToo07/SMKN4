@@ -8,7 +8,6 @@ use App\Models\Holiday;
 use App\Models\Program;
 use App\Models\Schedule;
 use App\Models\Semester;
-use App\Models\Student;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
@@ -20,17 +19,18 @@ class SimpjSeeder extends Seeder
 {
     public function run(): void
     {
-        app(RoleSyncService::class)->ensureRolesExist();
+        $roleSync = app(RoleSyncService::class);
+        $roleSync->ensureRolesExist();
 
         $admin = User::query()->firstOrCreate(
             ['email' => 'admin@smkn4.sch.id'],
             [
-                'name' => 'Administrator SIMPJ',
+                'name' => 'Administrator Master Data',
                 'password' => Hash::make('password'),
                 'is_active' => true,
             ]
         );
-        $admin->assignRole(RoleSyncService::ROLE_ADMIN);
+        $admin->syncRoles([RoleSyncService::ROLE_ADMIN]);
 
         $waka = User::query()->firstOrCreate(
             ['email' => 'waka@smkn4.sch.id'],
@@ -40,7 +40,17 @@ class SimpjSeeder extends Seeder
                 'is_active' => true,
             ]
         );
-        $waka->assignRole(RoleSyncService::ROLE_WAKA_KEPSEK);
+        $waka->syncRoles([RoleSyncService::ROLE_WAKA_KURIKULUM]);
+
+        $kepsek = User::query()->firstOrCreate(
+            ['email' => 'kepsek@smkn4.sch.id'],
+            [
+                'name' => 'Kepala Sekolah',
+                'password' => Hash::make('password'),
+                'is_active' => true,
+            ]
+        );
+        $kepsek->syncRoles([RoleSyncService::ROLE_KEPSEK]);
 
         $budiUser = User::query()->firstOrCreate(
             ['email' => 'budi@smkn4.sch.id'],
@@ -110,15 +120,14 @@ class SimpjSeeder extends Seeder
         );
 
         $tm = Program::query()->firstOrCreate(['code' => 'TM'], ['name' => 'Teknik Mesin', 'active' => true]);
-        $tg = Program::query()->firstOrCreate(['code' => 'TG'], ['name' => 'Teknik Grafika', 'active' => true]);
-        $an = Program::query()->firstOrCreate(['code' => 'AN'], ['name' => 'Animasi', 'active' => true]);
+        Program::query()->firstOrCreate(['code' => 'TG'], ['name' => 'Teknik Grafika', 'active' => true]);
+        Program::query()->firstOrCreate(['code' => 'AN'], ['name' => 'Animasi', 'active' => true]);
         $rpl = Program::query()->firstOrCreate(['code' => 'RPL'], ['name' => 'Rekayasa Perangkat Lunak', 'active' => true]);
 
         $xtm1 = ClassGroup::query()->firstOrCreate(
             ['academic_year_id' => $year->id, 'name' => 'X TM 1'],
             [
                 'program_id' => $tm->id,
-                'homeroom_teacher_id' => $budiTeacher->id,
                 'grade' => 10,
                 'active' => true,
             ]
@@ -128,24 +137,10 @@ class SimpjSeeder extends Seeder
             ['academic_year_id' => $year->id, 'name' => 'X RPL 1'],
             [
                 'program_id' => $rpl->id,
-                'homeroom_teacher_id' => null,
                 'grade' => 10,
                 'active' => true,
             ]
         );
-
-        foreach ([
-            ['20260001', 'Ahmad Fauzi', $xtm1->id],
-            ['20260002', 'Bagas Pratama', $xtm1->id],
-            ['20260003', 'Citra Lestari', $xtm1->id],
-            ['20260004', 'Dina Permata', $xrpl1->id],
-            ['20260005', 'Eko Saputra', $xrpl1->id],
-        ] as [$no, $name, $cgId]) {
-            Student::query()->firstOrCreate(
-                ['student_no' => $no],
-                ['class_group_id' => $cgId, 'name' => $name, 'active' => true]
-            );
-        }
 
         $matematika = Subject::query()->firstOrCreate(
             ['name' => 'Matematika', 'program_id' => null, 'grade' => 10],
@@ -165,7 +160,6 @@ class SimpjSeeder extends Seeder
             ['type' => 'libur', 'note' => 'Hari Kemerdekaan RI']
         );
 
-        // Jadwal Senin-Jumat sample
         foreach ([1, 2, 3, 4, 5] as $day) {
             Schedule::query()->firstOrCreate(
                 [
@@ -204,8 +198,6 @@ class SimpjSeeder extends Seeder
             );
         }
 
-        // Pastikan seluruh akun guru & wali kelas tersinkronisasi perannya meski seeder dipanggil dengan WithoutModelEvents
-        $roleSync = app(RoleSyncService::class);
         foreach (Teacher::whereNotNull('user_id')->with('user')->get() as $teacher) {
             $roleSync->syncUserAutoRoles($teacher->user);
         }

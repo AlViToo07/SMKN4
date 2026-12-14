@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hi-fi 3 — Antrean Validasi (desktop) · SIMPJ</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(380px,.95fr);gap:16px;align-items:start}
+  .panel{position:sticky;top:16px;display:flex;flex-direction:column}
+  .panel .sec{padding:14px 18px;border-top:1px solid var(--color-n-100)}
+  .panel .sec h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--color-n-600);margin-bottom:6px}
+  .batch{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--color-brand-800);color:#fff;border-radius:var(--radius-md)}
+  .batch .btn-secondary{border-color:#fff}
+  td .t1{font-weight:600}.td-sub{font-size:12px;color:var(--color-n-500)}
+</style>
+</head>
+<body class="desk">
+<script src="sprite.js"></script>
+<div class="shell">
+  <!-- ========== SIDEBAR: waka_kurikulum ========== -->
+  <aside class="side" aria-label="Navigasi utama">
+    <div class="brand"><span class="logo">S4</span><span>SIMPJ<br><span class="xs" style="font-weight:500;color:#A9B8DB">Repository Jurnal</span></span></div>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-home"/></svg>Dashboard</a>
+    <div class="nav-sec">Jurnal</div>
+    <a class="nav" href="#" aria-current="page"><svg class="ic"><use href="#i-shield-check"/></svg>Validasi Jurnal<span class="count">12</span></a>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-book"/></svg>Semua Jurnal</a>
+    <div class="nav-sec">Pemantauan</div>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-chart"/></svg>Kinerja Guru</a>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-inbox"/></svg>Permintaan Koreksi<span class="count">2</span></a>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-list"/></svg>Log Audit</a>
+    <div style="flex:1"></div>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-key"/></svg>Ubah Kata Sandi</a>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-logout"/></svg>Keluar</a>
+  </aside>
+
+  <div style="min-width:0;display:flex;flex-direction:column">
+    <header class="top">
+      <span class="chip chip-sem"><svg class="ic"><use href="#i-calendar"/></svg>2026/2027 · Ganjil</span>
+      <span class="grow"></span>
+      <div class="row gap12"><div style="text-align:right"><div class="sm b">Drs. Hadi Wijaya, M.Pd</div><div class="xs muted">Waka Kurikulum</div></div><span class="avatar">HW</span></div>
+    </header>
+
+    <main class="main">
+      <div class="row between wrap">
+        <div><h1 class="x2 bb">Validasi Jurnal</h1><p class="muted sm">Periksa jurnal yang sudah disahkan guru, lalu validasi atau kembalikan dengan catatan.</p></div>
+        <div class="row xs muted"><span class="kbd">J</span><span class="kbd">K</span> pindah jurnal <span class="kbd">V</span> validasi <span class="kbd">R</span> kembalikan <span class="kbd">Spasi</span> pilih</div>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Status jurnal">
+        <button class="tab" role="tab" aria-selected="true">Menunggu validasi <span class="count count-warn">12</span></button>
+        <button class="tab" role="tab" aria-selected="false">Divalidasi <span class="count">241</span></button>
+        <button class="tab" role="tab" aria-selected="false">Dikembalikan <span class="count">9</span></button>
+        <button class="tab" role="tab" aria-selected="false">Semua <span class="count">287</span></button>
+      </div>
+
+      <div class="row wrap gap12">
+        <div class="field" style="flex:1;min-width:220px"><label class="sr-only" for="q">Cari</label>
+          <div style="position:relative"><svg class="ic" style="position:absolute;left:12px;top:11px;color:var(--color-n-500)"><use href="#i-search"/></svg><input class="input" id="q" placeholder="Cari guru, mapel, atau materi…" style="padding-left:38px"></div></div>
+        <div class="field"><label class="sr-only" for="f1">Tanggal</label><select class="select" id="f1"><option>7 hari terakhir</option></select></div>
+        <div class="field"><label class="sr-only" for="f2">Jurusan</label><select class="select" id="f2"><option>Semua jurusan</option></select></div>
+        <div class="field"><label class="sr-only" for="f3">Guru</label><select class="select" id="f3"><option>Semua guru</option></select></div>
+      </div>
+
+      <!-- Batch bar: appears only when ≥1 checked. Never a one-click action. -->
+      <div class="batch" role="region" aria-label="Aksi massal">
+        <b>3 jurnal dipilih</b>
+        <span class="xs" style="opacity:.9"><svg class="ic" style="width:14px;vertical-align:-2px"><use href="#i-info"/></svg> “Kembalikan” harus satu per satu karena wajib memakai catatan.</span>
+        <span class="grow"></span>
+        <button class="btn btn-ghost btn-sm" style="color:#fff">Batal pilih</button>
+        <button class="btn btn-secondary btn-sm"><svg class="ic"><use href="#i-shield-check"/></svg>Validasi 3 jurnal…</button>
+      </div>
+
+      <div class="split">
+        <!-- ===== LIST ===== -->
+        <div class="tbl-wrap" style="max-height:640px">
+          <table class="tbl">
+            <thead><tr><th style="width:36px"><input class="chk" type="checkbox" aria-label="Pilih semua di halaman ini"></th><th>Jurnal</th><th>Disahkan oleh</th><th>Sesi</th></tr></thead>
+            <tbody>
+              <tr><td><input class="chk" type="checkbox" checked aria-label="Pilih Pemrograman Web XI TKJ 2"></td><td><div class="t1">Pemrograman Web</div><div class="td-sub">XI TKJ 2 · 9 Des · Jam 1–2</div></td><td><div>Siti Aminah, S.Kom</div><div class="td-sub num">9 Des 08.34</div></td><td><span class="sbadge ss ss-held"><svg class="ic"><use href="#i-check-circle"/></svg>Terlaksana</span></td></tr>
+              <tr class="row-sel" aria-selected="true"><td><input class="chk" type="checkbox" aria-label="Pilih Basis Data XII RPL 1"></td><td><div class="t1">Basis Data</div><div class="td-sub">XII RPL 1 · 9 Des · Jam 5–6</div></td><td><div>Budi Santoso, S.Pd</div><div class="td-sub num">9 Des 10.12</div></td><td><span class="sbadge ss ss-held"><svg class="ic"><use href="#i-check-circle"/></svg>Terlaksana</span></td></tr>
+              <tr><td><input class="chk" type="checkbox" aria-label="Pilih Gambar Teknik Mesin X TM 1"></td><td><div class="t1">Gambar Teknik Mesin</div><div class="td-sub">X TM 1 · 9 Des · Jam 3–4</div></td><td><div>Agus Prasetyo, S.T.</div><div class="td-sub num">9 Des 10.05</div></td><td><span class="sbadge ss ss-repl"><svg class="ic"><use href="#i-swap"/></svg>Digantikan</span></td></tr>
+              <tr><td><input class="chk" type="checkbox" checked aria-label="Pilih Animasi 2D X AN 2"></td><td><div class="t1">Animasi 2D</div><div class="td-sub">X AN 2 · 9 Des · Jam 1–2</div></td><td><div>Rina Wulandari, S.Pd</div><div class="td-sub num">9 Des 08.20</div></td><td><span class="sbadge ss ss-held"><svg class="ic"><use href="#i-check-circle"/></svg>Terlaksana</span></td></tr>
+              <tr><td><input class="chk" type="checkbox" aria-label="Pilih Teknik Pemesinan Bubut XI TM 2"></td><td><div class="t1">Teknik Pemesinan Bubut</div><div class="td-sub">XI TM 2 · 8 Des · Jam 7–8</div></td><td><div>Fajar Nugroho, S.T.</div><div class="td-sub num">8 Des 13.01</div></td><td><span class="sbadge ss ss-abs"><svg class="ic"><use href="#i-user-minus"/></svg>Berhalangan · Sakit</span></td></tr>
+              <tr><td><input class="chk" type="checkbox" checked aria-label="Pilih Keamanan Jaringan XII TKJ 1"></td><td><div class="t1">Keamanan Jaringan</div><div class="td-sub">XII TKJ 1 · 8 Des · Jam 3–4</div></td><td><div>Dewi Kartika, S.Pd</div><div class="td-sub num">8 Des 10.40</div></td><td><span class="sbadge ss ss-held"><svg class="ic"><use href="#i-check-circle"/></svg>Terlaksana</span></td></tr>
+              <tr><td><input class="chk" type="checkbox" aria-label="Pilih Dasar Pemrograman X RPL 2"></td><td><div class="t1">Dasar Pemrograman</div><div class="td-sub">X RPL 2 · 8 Des · Jam 1–2</div></td><td><div>Maya Sari, S.Pd</div><div class="td-sub num">8 Des 08.31</div></td><td><span class="sbadge ss ss-held"><svg class="ic"><use href="#i-check-circle"/></svg>Terlaksana</span></td></tr>
+              <tr><td><input class="chk" type="checkbox" aria-label="Pilih Desain Grafis XI AN 1"></td><td><div class="t1">Desain Grafis</div><div class="td-sub">XI AN 1 · 8 Des · Jam 1–2</div></td><td><div>Putri Anggraini, S.Kom</div><div class="td-sub num">8 Des 08.29</div></td><td><span class="sbadge ss ss-held"><svg class="ic"><use href="#i-check-circle"/></svg>Terlaksana</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- ===== DETAIL PANEL ===== -->
+        <aside class="card panel" aria-label="Detail jurnal terpilih">
+          <div class="card-p col" style="gap:10px">
+            <div class="row between wrap"><span class="badge st-signed"><svg class="ic"><use href="#i-doc-check"/></svg>Disahkan · menunggu validasi</span><span class="sbadge ss ss-held"><svg class="ic"><use href="#i-check-circle"/></svg>Terlaksana</span></div>
+            <h2 class="xl bb">Basis Data — XII RPL 1</h2>
+            <p class="sm muted">Rabu, 9 Desember 2026 · Jam ke-5 s/d 6 · 10.15–11.45 · Lab Komputer 2</p>
+            <div class="row gap12"><span class="avatar">BS</span><div><div class="b sm">Budi Santoso, S.Pd</div><div class="xs muted num">NIP 198501012010011001</div></div></div>
+          </div>
+          <div class="sec"><h3>Materi / topik</h3><p>Normalisasi: 1NF sampai 3NF</p></div>
+          <div class="sec"><h3>Uraian kegiatan</h3><p class="sm">Penjelasan konsep normalisasi, latihan memecah tabel pesanan menjadi 3NF secara berpasangan, lalu review hasil.</p></div>
+          <div class="sec"><div class="kv"><dt>Metode</dt><dd>Diskusi &amp; latihan</dd><dt>Media / sumber</dt><dd>Modul Basis Data Bab 4</dd><dt>Tujuan</dt><dd class="muted" style="font-weight:400">—</dd><dt>Catatan</dt><dd class="muted" style="font-weight:400">—</dd></div></div>
+          <div class="sec"><h3>Rekam pengesahan <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:500">· hanya-baca</span></h3>
+            <ol class="tl sm">
+              <li><b>Disahkan</b> oleh Budi Santoso, S.Pd (Guru)<br><span class="muted xs num">9 Des 2026 10.12</span> <span class="hash">7f3a9c1e0b4d…</span> <button class="btn btn-ghost btn-sm" style="min-height:28px;padding:0 6px" aria-label="Salin sidik digital lengkap"><svg class="ic"><use href="#i-copy"/></svg></button></li>
+            </ol></div>
+          <div class="sec row gap12" style="background:var(--color-n-50);border-radius:0 0 var(--radius-lg) var(--radius-lg)">
+            <button class="btn btn-danger grow"><svg class="ic"><use href="#i-uturn"/></svg>Kembalikan… <span class="kbd">R</span></button>
+            <button class="btn btn-success grow"><svg class="ic"><use href="#i-shield-check"/></svg>Validasi… <span class="kbd" style="color:var(--color-n-800)">V</span></button>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div style="padding:0 28px 32px;max-width:1280px;margin-left:248px">
+  <div class="note" style="max-width:none"><h3>Catatan desain</h3>
+    <ul>
+      <li><b>Daftar + panel detail</b>: reviewer tak perlu pindah halaman; tombol <kbd class="kbd">J</kbd>/<kbd class="kbd">K</kbd> berpindah baris, <kbd class="kbd">V</kbd>/<kbd class="kbd">R</kbd> <b>membuka konfirmasi</b> (tidak pernah langsung mengeksekusi) — mencegah salah tekan.</li>
+      <li><b>Aksi massal</b> hanya “Validasi”; muncul di bar biru saat ada yang dicentang, selalu lewat modal berisi hitungan + ringkasan. “Kembalikan” sengaja satu-per-satu karena butuh catatan.</li>
+      <li><b>Kepala Sekolah</b> melihat layar yang sama persis (boleh validasi/kembalikan). Perbedaan peran hanya pada menu: tanpa “Permintaan Koreksi → putuskan” dan tanpa Export.</li>
+      <li>Hash ditampilkan 12 karakter pertama + tombol salin; riwayat dibuat sebagai <i>timeline</i> baca-saja tanpa ikon edit/hapus.</li>
+    </ul></div>
+</div>
+</body>
+</html>

@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hi-fi 2 — Buat Jurnal (mobile) · SIMPJ</title>
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+<script src="sprite.js"></script>
+<div class="pagehead">
+  <a href="index.html" class="sm">← Semua mockup</a>
+  <h1 class="x2 bb mt8">Hi-fi 2 — Buat Jurnal (360 px)</h1>
+  <p class="muted sm">Peran: <b>guru</b> · Layar: <code>/journals/create</code> · Kiri: dari jadwal blok (alur normal, ±60 detik). Kanan: mode manual, status Guru Berhalangan, galat validasi &amp; tanpa koneksi. Gulir di dalam ponsel untuk melihat seluruh formulir.</p>
+</div>
+
+<div class="stage">
+
+<!-- ===================== FRAME 1: DARI JADWAL ===================== -->
+<div class="phone">
+ <div class="phone-screen">
+  <header class="p-top">
+    <a href="guru-dashboard.html" class="btn btn-ghost" style="padding:0 8px" aria-label="Kembali"><svg class="ic ic-lg"><use href="#i-chev-left"/></svg></a>
+    <h1 class="lg bb grow">Jurnal Baru</h1>
+    <span class="xs muted">Draf otomatis</span>
+  </header>
+
+  <form class="p-body" onsubmit="return false">
+    <div class="seg" role="group" aria-label="Cara mengisi">
+      <button type="button" aria-pressed="true">Dari Jadwal</button>
+      <button type="button" aria-pressed="false">Isi Manual</button>
+    </div>
+
+    <div class="field">
+      <label class="label" for="s1">Jadwal <span class="req" aria-hidden="true">*</span></label>
+      <select class="select" id="s1"><option>Rabu · Jam ke-5 s/d 6 · XII RPL 1 — Basis Data</option></select>
+    </div>
+
+    <div class="field">
+      <label class="label" for="d1">Tanggal mengajar <span class="req" aria-hidden="true">*</span></label>
+      <input class="input" id="d1" value="Rabu, 9 Desember 2026">
+      <p class="hint"><svg class="ic" style="width:14px;vertical-align:-2px"><use href="#i-info"/></svg> Sabtu, Minggu, dan hari libur tidak bisa dipilih.</p>
+    </div>
+
+    <section class="card card-p" aria-label="Terisi otomatis dari jadwal">
+      <div class="row xs b muted" style="text-transform:uppercase;letter-spacing:.06em"><svg class="ic"><use href="#i-lock"/></svg>Terisi otomatis dari jadwal</div>
+      <dl class="kv mt12">
+        <dt>Rombel</dt><dd>XII RPL 1 · Rekayasa Perangkat Lunak</dd>
+        <dt>Mapel</dt><dd>Basis Data</dd>
+        <dt>Jam</dt><dd>Jam ke-5 s/d 6 · 10.15–11.45</dd>
+      </dl>
+    </section>
+
+    <div class="field">
+      <label class="label" for="r1">Ruang aktual</label>
+      <input class="input" id="r1" value="Lab Komputer 2">
+      <p class="hint">Ubah bila hari ini pindah ruang.</p>
+    </div>
+
+    <div class="field">
+      <span class="label" id="gl1">Guru pelaksana aktual</span>
+      <div class="locked" aria-labelledby="gl1" role="group">
+        <span class="av" aria-hidden="true">BS</span>
+        <div><div class="b">Budi Santoso, S.Pd</div><div class="xs muted num">NIP 198501012010011001</div></div>
+        <span class="pill-you"><svg class="ic" style="width:13px;height:13px"><use href="#i-lock"/></svg>Anda</span>
+      </div>
+      <p class="hint">Terisi otomatis dari akun Anda dan tidak dapat diubah.</p>
+    </div>
+
+    <div class="field">
+      <label class="label" for="ss1">Status sesi</label>
+      <select class="select" id="ss1"><option>Terlaksana</option><option>Digantikan</option><option>Guru Berhalangan</option></select>
+    </div>
+
+    <div class="field">
+      <label class="label" for="m1">Materi / topik <span class="req" aria-hidden="true">*</span></label>
+      <input class="input" id="m1" value="Normalisasi: 1NF sampai 3NF" autocomplete="off">
+    </div>
+
+    <div class="field">
+      <label class="label" for="u1">Uraian kegiatan <span class="req" aria-hidden="true">*</span></label>
+      <textarea class="textarea" id="u1">Penjelasan konsep normalisasi, latihan memecah tabel pesanan menjadi 3NF secara berpasangan, lalu review hasil.</textarea>
+      <p class="hint num">118 / 2000 karakter</p>
+    </div>
+
+    <details class="disc">
+      <summary><svg class="ic"><use href="#i-chev-right"/></svg>Detail tambahan <span class="opt">Opsional</span></summary>
+      <div class="body">
+        <div class="field"><label class="label" for="me1">Metode pembelajaran</label><input class="input" id="me1" placeholder="Contoh: Praktik / Diskusi"></div>
+        <div class="field"><label class="label" for="t1">Tujuan pembelajaran</label><textarea class="textarea" id="t1" style="min-height:80px"></textarea></div>
+        <div class="field"><label class="label" for="sm1">Media / sumber belajar</label><input class="input" id="sm1"></div>
+        <div class="field"><label class="label" for="c1">Catatan tambahan</label><textarea class="textarea" id="c1" style="min-height:80px"></textarea></div>
+      </div>
+    </details>
+    <div style="height:8px"></div>
+  </form>
+
+  <div class="stickybar">
+    <div class="row xs" style="color:var(--color-ok-800);font-weight:600" role="status"><svg class="ic"><use href="#i-check-circle"/></svg>Tersimpan di perangkat · 10.04</div>
+    <div class="row">
+      <button class="btn btn-secondary grow" type="button"><svg class="ic"><use href="#i-save"/></svg>Simpan Draf</button>
+      <button class="btn btn-primary grow" type="button"><svg class="ic"><use href="#i-doc-check"/></svg>Sahkan</button>
+    </div>
+  </div>
+ </div>
+</div>
+
+<!-- ===================== FRAME 2: MANUAL + BERHALANGAN + GALAT ===================== -->
+<div class="phone">
+ <div class="phone-screen">
+  <header class="p-top">
+    <a href="guru-dashboard.html" class="btn btn-ghost" style="padding:0 8px" aria-label="Kembali"><svg class="ic ic-lg"><use href="#i-chev-left"/></svg></a>
+    <h1 class="lg bb grow">Jurnal Baru</h1>
+    <span class="xs muted">Draf otomatis</span>
+  </header>
+
+  <form class="p-body" onsubmit="return false">
+    <div class="banner bn-danger" role="alert">
+      <svg class="ic ic-lg"><use href="#i-x-circle"/></svg>
+      <div><b>3 isian perlu diperbaiki</b>
+        <ul style="margin:4px 0 0;padding-left:18px"><li><a href="#d2" style="color:inherit">Tanggal mengajar</a></li><li><a href="#mp2" style="color:inherit">Mata pelajaran</a></li><li><a href="#al2" style="color:inherit">Alasan berhalangan</a></li></ul></div>
+    </div>
+
+    <div class="seg" role="group" aria-label="Cara mengisi">
+      <button type="button" aria-pressed="false">Dari Jadwal</button>
+      <button type="button" aria-pressed="true">Isi Manual</button>
+    </div>
+
+    <div class="field is-error">
+      <label class="label" for="d2">Tanggal mengajar <span class="req" aria-hidden="true">*</span></label>
+      <input class="input" id="d2" value="Sabtu, 12 Desember 2026" aria-invalid="true" aria-describedby="d2e">
+      <p class="err" id="d2e"><svg class="ic"><use href="#i-x-circle"/></svg>Sabtu dan Minggu bukan hari kerja. Pilih hari Senin sampai Jumat.</p>
+    </div>
+
+    <div class="field">
+      <label class="label" for="rg2">Rombel / jurusan <span class="req" aria-hidden="true">*</span></label>
+      <select class="select" id="rg2"><option>XI TKJ 2 — Teknik Komputer &amp; Jaringan</option></select>
+    </div>
+
+    <div class="field is-error">
+      <label class="label" for="mp2">Mata pelajaran <span class="req" aria-hidden="true">*</span></label>
+      <select class="select" id="mp2" aria-invalid="true" aria-describedby="mp2e"><option>Pilih mata pelajaran…</option></select>
+      <p class="err" id="mp2e"><svg class="ic"><use href="#i-x-circle"/></svg>Pilih mata pelajaran.</p>
+    </div>
+
+    <div class="grid3" style="grid-template-columns:1fr 1fr;gap:12px">
+      <div class="field"><label class="label" for="j2a">Jam ke- mulai</label><input class="input num" id="j2a" inputmode="numeric" value="3"></div>
+      <div class="field"><label class="label" for="j2b">Jam ke- selesai</label><input class="input num" id="j2b" inputmode="numeric" value="4"></div>
+      <div class="field"><label class="label" for="w2a">Waktu mulai</label><input class="input num" id="w2a" value="08.30"></div>
+      <div class="field"><label class="label" for="w2b">Waktu selesai</label><input class="input num" id="w2b" value="10.00"></div>
+    </div>
+
+    <div class="field">
+      <label class="label" for="r2">Ruang aktual</label>
+      <input class="input" id="r2" value="Lab Komputer 1">
+    </div>
+
+    <div class="field">
+      <span class="label" id="gl2">Guru pelaksana aktual</span>
+      <div class="locked" role="group" aria-labelledby="gl2">
+        <span class="av" aria-hidden="true">BS</span>
+        <div><div class="b">Budi Santoso, S.Pd</div><div class="xs muted num">NIP 198501012010011001</div></div>
+        <span class="pill-you"><svg class="ic" style="width:13px;height:13px"><use href="#i-lock"/></svg>Anda</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="label" for="ss2">Status sesi</label>
+      <select class="select" id="ss2"><option>Guru Berhalangan</option></select>
+    </div>
+
+    <div class="field is-error" style="background:var(--color-warn-50);border-radius:12px;padding:12px;margin:-4px -4px">
+      <label class="label" for="al2">Alasan berhalangan <span class="req" aria-hidden="true">*</span></label>
+      <select class="select" id="al2" aria-invalid="true" aria-describedby="al2e"><option>Pilih alasan…</option><option>Izin</option><option>Sakit</option><option>Dinas</option><option>Tanpa keterangan</option></select>
+      <p class="err" id="al2e"><svg class="ic"><use href="#i-x-circle"/></svg>Pilih salah satu alasan.</p>
+      <p class="hint">Kolom ini muncul karena status sesi “Guru Berhalangan”.</p>
+    </div>
+
+    <div class="field">
+      <label class="label" for="m2">Materi / topik <span class="opt" style="margin-left:6px">Opsional bila berhalangan</span></label>
+      <input class="input" id="m2">
+    </div>
+    <div class="field">
+      <label class="label" for="u2">Uraian kegiatan <span class="opt" style="margin-left:6px">Opsional bila berhalangan</span></label>
+      <textarea class="textarea" id="u2" placeholder="Mis. tugas yang ditinggalkan untuk siswa"></textarea>
+    </div>
+    <div style="height:8px"></div>
+  </form>
+
+  <div class="stickybar">
+    <div class="banner bn-warn" style="padding:8px 10px" role="status"><svg class="ic"><use href="#i-cloud-off"/></svg><div class="xs"><b>Tidak ada koneksi.</b> Isian aman di perangkat ini dan akan dikirim saat Anda menekan tombol setelah sinyal kembali.</div></div>
+    <div class="row">
+      <button class="btn btn-secondary grow" type="button"><svg class="ic"><use href="#i-save"/></svg>Simpan Draf</button>
+      <button class="btn btn-primary grow" type="button"><svg class="ic"><use href="#i-doc-check"/></svg>Sahkan</button>
+    </div>
+  </div>
+ </div>
+</div>
+
+<!-- ===================== ANNOTATIONS ===================== -->
+<aside class="col" style="max-width:380px;gap:16px">
+  <div class="note"><h3>Cara kerja ±60 detik</h3>
+    <ul>
+      <li><b>Hanya 4 isian wajib</b> pada alur jadwal: jadwal, tanggal, materi, uraian. Sisanya terisi otomatis.</li>
+      <li><b>Detail tambahan tertutup</b> (Metode, Tujuan, Sumber, Catatan) — tidak mengganggu, tetap mudah dijangkau.</li>
+      <li><b>Bilah bawah menempel</b>: <i>Simpan Draf</i> (sekunder) dan <i>Sahkan</i> (utama) selalu terjangkau jempol.</li>
+      <li><b>Sahkan membuka lembar konfirmasi</b> (lihat mockup 6) — tidak pernah langsung menyimpan permanen.</li>
+    </ul></div>
+  <div class="note" style="background:#F0F6FF;border-color:#C4D6F2;color:#1E3262"><h3>Guru Pelaksana = “Anda”</h3>
+    <ul><li>Bidang bergaris putus + ikon gembok + lencana <b>Anda</b>; latar abu = tidak dapat diedit.</li>
+        <li>Teks bantu menjelaskan <i>mengapa</i> terkunci, bukan sekadar menonaktifkan.</li></ul></div>
+  <div class="note" style="background:#FDF3F3;border-color:#F0C9C9;color:#7F1818"><h3>Galat & koneksi</h3>
+    <ul><li>Ringkasan galat di atas (fokus otomatis) + galat di setiap kolom: ikon + teks, bukan merah saja.</li>
+        <li>Kolom bersyarat (Alasan Berhalangan) muncul dengan latar kuning agar guru sadar ada isian baru.</li>
+        <li>“Draf otomatis” = disimpan di <b>perangkat</b> tiap ±5 detik; ke server hanya saat <i>Simpan Draf</i>/<i>Sahkan</i> (lihat asumsi A6).</li></ul></div>
+</aside>
+</div>
+</body>
+</html>

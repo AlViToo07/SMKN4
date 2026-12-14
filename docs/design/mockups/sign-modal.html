@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hi-fi 6 — Modal Pengesahan ("Sah") &amp; Keputusan · SIMPJ</title>
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+<script src="sprite.js"></script>
+<div class="pagehead">
+  <a href="index.html" class="sm">← Semua mockup</a>
+  <h1 class="x2 bb mt8">Hi-fi 6 — Modal Konfirmasi Pengesahan ("Sah") &amp; Keputusan Tata Kelola</h1>
+  <p class="muted sm">Tindakan pengesahan adalah bukti resmi nir-ubah (<code>signoff_logs</code> + hash SHA-256). Kiri: <b>Bottom Sheet Mobile</b> saat Guru menekan <i>Sahkan</i>. Kanan: <b>Dialog Desktop</b> untuk <i>Kembalikan Jurnal</i> (catatan wajib), <i>Validasi</i>, <i>Putuskan Koreksi</i>, dan <i>Toast</i> umpan balik.</p>
+</div>
+
+<div class="stage">
+
+  <!-- ============ 1. MOBILE BOTTOM SHEET: GURU "SAH" ============ -->
+  <div class="phone" aria-label="Bottom sheet konfirmasi Sah di ponsel">
+    <div class="phone-screen" style="background:var(--color-page)">
+      <header class="p-top">
+        <span class="lg bb grow">Jurnal Baru</span>
+        <span class="badge st-draft"><svg class="ic"><use href="#i-pencil"/></svg>Draf</span>
+      </header>
+      <div class="p-body" aria-hidden="true" style="opacity:.45;filter:blur(.3px)">
+        <div class="card card-p">
+          <div class="b">XII RPL 1 — Basis Data</div>
+          <div class="sm muted">Rabu, 9 Des 2026 · Jam ke-5 s/d 6</div>
+          <div class="sm mt8"><b>Materi:</b> Normalisasi: 1NF sampai 3NF</div>
+        </div>
+      </div>
+
+      <!-- Modal Bottom Sheet Overlay -->
+      <div class="sheet-wrap" role="dialog" aria-modal="true" aria-labelledby="sah-title" aria-describedby="sah-desc">
+        <div class="sheet">
+          <div class="grab" aria-hidden="true"></div>
+          <div class="row gap12" style="align-items:flex-start">
+            <span class="icon-badge" style="background:var(--color-brand-50);color:var(--color-brand-700)">
+              <svg class="ic ic-lg"><use href="#i-doc-check"/></svg>
+            </span>
+            <div>
+              <h2 class="lg bb" id="sah-title">Sahkan jurnal pembelajaran ini?</h2>
+              <p class="sm muted mt8" id="sah-desc">Setelah disahkan, isi jurnal dikunci dan dikirim ke antrean validasi Waka Kurikulum / Kepala Sekolah.</p>
+            </div>
+          </div>
+
+          <!-- Summary of what is being legalized -->
+          <div class="card card-p" style="background:var(--color-n-50);box-shadow:none">
+            <dl class="kv">
+              <dt>Rombel</dt><dd>XII RPL 1 · Lab Komputer 2</dd>
+              <dt>Mapel</dt><dd>Basis Data (Jam ke-5 s/d 6)</dd>
+              <dt>Tanggal</dt><dd>Rabu, 9 Desember 2026</dd>
+              <dt>Materi</dt><dd>Normalisasi: 1NF sampai 3NF</dd>
+              <dt>Status sesi</dt><dd>Terlaksana</dd>
+            </dl>
+          </div>
+
+          <!-- Legal / Audit Disclosure -->
+          <div class="banner bn-info">
+            <svg class="ic"><use href="#i-lock"/></svg>
+            <div class="xs">
+              <b>Bukti pengesahan resmi (permanen):</b><br>
+              Sistem akan mencatat nama Anda (<b>Budi Santoso, S.Pd</b>), peran (<b>Guru</b>), alamat IP, waktu server, serta sidik digital <b>SHA-256</b> isi jurnal ke log audit yang tidak dapat diubah atau dihapus.
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="label" for="note-sah">Catatan pengesahan <span class="opt">(opsional)</span></label>
+            <input class="input" id="note-sah" placeholder="Mis. Praktikum selesai tepat waktu">
+          </div>
+
+          <div class="col" style="gap:8px">
+            <button type="button" class="btn btn-primary btn-block">
+              <svg class="ic"><use href="#i-doc-check"/></svg>Ya, Sahkan Jurnal
+            </button>
+            <button type="button" class="btn btn-secondary btn-block">Periksa Kembali</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 2. DESKTOP GOVERNANCE DIALOGS + TOASTS ============ -->
+  <div class="col desk" style="gap:24px;max-width:540px;width:100%">
+
+    <!-- A. Modal Kembalikan Jurnal (Waka / Kepsek - mandatory note) -->
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="ret-title" style="border:1px solid var(--color-n-200)">
+      <div class="hd">
+        <span class="icon-badge" style="background:var(--color-warn-50);color:var(--color-warn-800)">
+          <svg class="ic ic-lg"><use href="#i-uturn"/></svg>
+        </span>
+        <div>
+          <h2 class="lg bb" id="ret-title">Kembalikan jurnal untuk direvisi?</h2>
+          <p class="sm muted mt8">Basis Data · XII RPL 1 · Budi Santoso, S.Pd (9 Des 2026, Jam 5–6)</p>
+        </div>
+      </div>
+      <div class="bd">
+        <div class="field">
+          <label class="label" for="ret-note">Catatan revisi untuk guru <span class="req">*</span></label>
+          <textarea class="textarea" id="ret-note" style="min-height:88px">Mohon lengkapi media/sumber belajar yang dipakai saat latihan 3NF di laboratorium.</textarea>
+          <p class="hint">Guru akan melihat catatan ini pada banner kuning di halaman jurnalnya dan dapat mengedit lalu mengesahkan ulang.</p>
+        </div>
+        <div class="xs muted row gap4"><svg class="ic"><use href="#i-lock"/></svg>Tercatat permanen di log pengesahan dengan aksi <code>return</code> + hash SHA-256.</div>
+      </div>
+      <div class="ft">
+        <button class="btn btn-secondary" type="button">Batal</button>
+        <button class="btn btn-warn" type="button"><svg class="ic"><use href="#i-uturn"/></svg>Kembalikan ke Guru</button>
+      </div>
+    </div>
+
+    <!-- B. Modal Validasi Jurnal (Waka / Kepsek) -->
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="val-title" style="border:1px solid var(--color-n-200)">
+      <div class="hd">
+        <span class="icon-badge" style="background:var(--color-ok-50);color:var(--color-ok-800)">
+          <svg class="ic ic-lg"><use href="#i-shield-check"/></svg>
+        </span>
+        <div>
+          <h2 class="lg bb" id="val-title">Validasi &amp; kunci jurnal pembelajaran?</h2>
+          <p class="sm muted mt8">Jurnal akan ditandai <b>Divalidasi</b> sebagai arsip resmi sekolah. Perubahan setelah ini hanya bisa melalui pengajuan koreksi guru kepada Waka Kurikulum.</p>
+        </div>
+      </div>
+      <div class="bd">
+        <div class="field">
+          <label class="label" for="val-note">Catatan validasi <span class="opt">(opsional)</span></label>
+          <input class="input" id="val-note" placeholder="Mis. Pelaksanaan sesuai modul ajar minggu ke-15">
+        </div>
+      </div>
+      <div class="ft">
+        <button class="btn btn-secondary" type="button">Batal</button>
+        <button class="btn btn-success" type="button"><svg class="ic"><use href="#i-shield-check"/></svg>Validasi &amp; Kunci</button>
+      </div>
+    </div>
+
+    <!-- C. Modal Putuskan Permintaan Koreksi (Khusus Waka Kurikulum) -->
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="cor-title" style="border:1px solid var(--color-n-200)">
+      <div class="hd">
+        <span class="icon-badge" style="background:var(--color-brand-50);color:var(--color-brand-700)">
+          <svg class="ic ic-lg"><use href="#i-inbox"/></svg>
+        </span>
+        <div>
+          <h2 class="lg bb" id="cor-title">Setujui pembukaan kunci jurnal?</h2>
+          <p class="sm muted mt8">Pengaju: <b>Budi Santoso, S.Pd</b> · Gambar Teknik Mesin (X TM 1, 8 Des 2026)</p>
+        </div>
+      </div>
+      <div class="bd">
+        <div class="card card-p" style="background:var(--color-n-50);box-shadow:none">
+          <div class="xs b muted" style="text-transform:uppercase">Alasan koreksi dari guru</div>
+          <p class="sm mt8">“Tertukar menulis jam ke-3 s/d 4 seharusnya materi Proyeksi Ortogonal, bukan Potongan Penuh.”</p>
+        </div>
+        <p class="xs muted">Bila disetujui, status jurnal berubah menjadi <b>Dikembalikan</b> agar guru pembuat dapat memperbaiki isi lalu menekan <b>Sahkan</b> kembali (aksi <code>resign</code>).</p>
+      </div>
+      <div class="ft">
+        <button class="btn btn-secondary" type="button">Batal</button>
+        <button class="btn btn-danger" type="button">Tolak Permintaan</button>
+        <button class="btn btn-primary" type="button">Setujui &amp; Buka Kunci</button>
+      </div>
+    </div>
+
+    <!-- D. Toast Feedback Pattern -->
+    <div class="col" style="gap:10px" aria-label=" Pola notifikasi toast">
+      <div class="toast" role="status" aria-live="polite">
+        <svg class="ic ic-lg"><use href="#i-check-circle"/></svg>
+        <div>
+          <b>Jurnal berhasil disahkan.</b>
+          <div class="xs" style="opacity:.82">Tercatat pada 10.12 WIB · Sidik SHA-256: <code>7f3a9c1e0b4d…</code></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

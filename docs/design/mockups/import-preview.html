@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hi-fi 5 — Import Excel: Pratinjau (desktop) · SIMPJ</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .fixbar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--color-n-200);padding:12px 28px;display:flex;gap:12px;align-items:center;margin:0 -28px -40px;z-index:4}
+  .err-row td{background:var(--color-danger-50)}
+  .err-row:hover td{background:var(--color-danger-50)!important}
+  .msg{display:flex;gap:6px;color:var(--color-danger-800);font-weight:500}
+</style>
+</head>
+<body class="desk">
+<script src="sprite.js"></script>
+<div class="shell">
+  <aside class="side" aria-label="Navigasi utama">
+    <div class="brand"><span class="logo">S4</span><span>SIMPJ<br><span class="xs" style="font-weight:500;color:#A9B8DB">Admin Master Data</span></span></div>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-home"/></svg>Ringkasan</a>
+    <div class="nav-sec">Data master</div>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-calendar"/></svg>Tahun Ajaran &amp; Libur</a>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-users"/></svg>Guru</a>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-db"/></svg>Rombel &amp; Jurusan</a>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-book"/></svg>Mata Pelajaran</a>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-clock"/></svg>Jadwal Blok</a>
+    <div class="nav-sec">Sistem</div>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-user"/></svg>Akun &amp; Peran</a>
+    <a class="nav" href="#" aria-current="page"><svg class="ic"><use href="#i-upload"/></svg>Import Excel</a>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-list"/></svg>Log Audit</a>
+    <div style="flex:1"></div>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-key"/></svg>Ubah Kata Sandi</a>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-logout"/></svg>Keluar</a>
+  </aside>
+
+  <div style="min-width:0;display:flex;flex-direction:column">
+    <header class="top">
+      <span class="chip chip-sem"><svg class="ic"><use href="#i-calendar"/></svg>2026/2027 · Ganjil</span>
+      <span class="grow"></span>
+      <div class="row gap12"><div style="text-align:right"><div class="sm b">Rudi Hartono</div><div class="xs muted">Admin</div></div><span class="avatar">RH</span></div>
+    </header>
+
+    <main class="main">
+      <div>
+        <a href="#" class="sm">← Import Excel</a>
+        <h1 class="x2 bb mt8">Pratinjau Import: Jadwal Blok</h1>
+        <p class="muted sm">File <b>jadwal-ganjil-2026.xlsx</b> · diunggah 9 Des 2026 09.41 oleh Rudi Hartono</p>
+      </div>
+
+      <nav aria-label="Tahap import"><ol class="stepper">
+        <li class="done"><span class="sn"><svg class="ic" style="width:16px;height:16px"><use href="#i-check-circle"/></svg></span>Unggah</li>
+        <li class="done"><span class="sn"><svg class="ic" style="width:16px;height:16px"><use href="#i-check-circle"/></svg></span>Validasi</li>
+        <li class="now" aria-current="step"><span class="sn">3</span>Pratinjau</li>
+        <li><span class="sn">4</span>Konfirmasi</li>
+      </ol></nav>
+
+      <div class="banner bn-info" style="align-items:center">
+        <svg class="ic ic-lg"><use href="#i-info"/></svg>
+        <div><b>Konfirmasi tidak pernah menghapus data lama.</b> Baris valid hanya <b>menambah</b> data baru atau <b>memperbarui</b> data yang sudah ada (cocok berdasarkan kunci unik). Data yang tidak ada di file tetap aman. Baris galat tidak akan disimpan.</div>
+      </div>
+
+      <div class="grid3">
+        <div class="card kpi"><span class="sm muted b">Total baris</span><span class="v">48</span></div>
+        <div class="card kpi" style="border-color:var(--color-ok-100)"><span class="sm b" style="color:var(--color-ok-800)"><svg class="ic" style="vertical-align:-4px"><use href="#i-check-circle"/></svg> Valid — akan disimpan</span><span class="v" style="color:var(--color-ok-700)">44</span></div>
+        <div class="card kpi" style="border-color:var(--color-danger-100)"><span class="sm b" style="color:var(--color-danger-800)"><svg class="ic" style="vertical-align:-4px"><use href="#i-x-circle"/></svg> Galat — dilewati</span><span class="v" style="color:var(--color-danger-700)">4</span></div>
+      </div>
+
+      <div class="row between wrap gap12">
+        <div class="tabs" role="tablist" aria-label="Filter baris" style="border:0">
+          <button class="tab" role="tab" aria-selected="false">Semua <span class="count">48</span></button>
+          <button class="tab" role="tab" aria-selected="false">Valid <span class="count">44</span></button>
+          <button class="tab" role="tab" aria-selected="true">Galat <span class="count count-err">4</span></button>
+        </div>
+        <div class="row gap12"><button class="btn btn-secondary"><svg class="ic"><use href="#i-download"/></svg>Unduh baris galat (.xlsx)</button></div>
+      </div>
+
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <caption class="sr-only">Baris galat pada file jadwal-ganjil-2026.xlsx</caption>
+          <thead><tr><th scope="col">Baris</th><th scope="col">Status</th><th scope="col">Rombel</th><th scope="col">Mata pelajaran</th><th scope="col">Guru</th><th scope="col">Hari &amp; jam</th><th scope="col">Pesan galat — apa yang harus diperbaiki</th></tr></thead>
+          <tbody>
+            <tr class="err-row"><td class="num b">7</td><td><span class="badge st-error"><svg class="ic"><use href="#i-x-circle"/></svg>Galat</span></td><td>X TM 1</td><td>Gambar Teknik Mesin</td><td>Budi Santoso</td><td class="num">Senin · Jam 3–4</td>
+              <td><div class="msg"><svg class="ic"><use href="#i-x-circle"/></svg><span><b>Bentrok guru.</b> Budi Santoso sudah mengajar XII RPL 1 pada Senin jam ke-3 s/d 4.</span></div></td></tr>
+            <tr class="err-row"><td class="num b">19</td><td><span class="badge st-error"><svg class="ic"><use href="#i-x-circle"/></svg>Galat</span></td><td>XI TKJ 9</td><td>Pemrograman Web</td><td>Siti Aminah</td><td class="num">Selasa · Jam 1–2</td>
+              <td><div class="msg"><svg class="ic"><use href="#i-x-circle"/></svg><span><b>Rombel tidak ditemukan:</b> “XI TKJ 9”. Periksa penulisan atau tambahkan rombel terlebih dahulu.</span></div></td></tr>
+            <tr class="err-row"><td class="num b">31</td><td><span class="badge st-error"><svg class="ic"><use href="#i-x-circle"/></svg>Galat</span></td><td>XII RPL 1</td><td>Basis Data</td><td>Hendra Gunawan</td><td class="num">Kamis · Jam 5–6</td>
+              <td><div class="msg"><svg class="ic"><use href="#i-x-circle"/></svg><span><b>Waktu tidak valid.</b> Waktu mulai 11.45 harus lebih awal dari waktu selesai 10.15.</span></div></td></tr>
+            <tr class="err-row"><td class="num b">44</td><td><span class="badge st-error"><svg class="ic"><use href="#i-x-circle"/></svg>Galat</span></td><td>X AN 2</td><td>Animasi 2D</td><td>Rina Wulandari</td><td class="num">Jumat · Jam 1–2</td>
+              <td><div class="msg"><svg class="ic"><use href="#i-x-circle"/></svg><span><b>Hari tidak dikenal:</b> “Jumaat”. Gunakan Senin–Jumat atau angka 1–5.</span></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="banner bn-warn"><svg class="ic ic-lg"><use href="#i-warn"/></svg>
+        <div><b>2 peringatan (tidak menghalangi).</b> Ruang “Lab Komputer 1” dipakai dua rombel pada waktu yang beririsan (baris 12 dan 13). Baris tetap valid; periksa kembali bila itu tidak disengaja.</div></div>
+
+      <p class="sm muted"><b>Cara memperbaiki:</b> unduh baris galat, perbaiki di Excel, lalu <a href="#">unggah ulang file yang sudah diperbaiki</a>. Pratinjau ini akan diganti dengan hasil baru; Anda juga boleh langsung menyimpan 44 baris valid sekarang dan menyusulkan sisanya.</p>
+
+      <div class="fixbar">
+        <button class="btn btn-ghost">Batalkan import</button>
+        <button class="btn btn-secondary"><svg class="ic"><use href="#i-upload"/></svg>Unggah ulang</button>
+        <span class="grow"></span>
+        <span class="sm muted">4 baris galat tidak ikut disimpan</span>
+        <button class="btn btn-primary">Konfirmasi &amp; simpan 44 baris valid…</button>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

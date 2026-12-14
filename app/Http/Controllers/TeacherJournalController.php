@@ -34,7 +34,7 @@ class TeacherJournalController extends Controller
             : null;
 
         $isEffectiveDay = $date->dayOfWeekIso <= 5 && $holiday === null;
-        $canMonitorAll = $user->hasAnyRole([RoleSyncService::ROLE_ADMIN, RoleSyncService::ROLE_WAKA_KEPSEK]);
+        $canMonitorAll = $user->hasAnyRole(RoleSyncService::MONITOR_ROLES);
         $isTeacher = $this->userIsActiveTeacher($user);
         $scope = $request->query('scope', $canMonitorAll ? 'all' : 'mine');
 
@@ -124,6 +124,7 @@ class TeacherJournalController extends Controller
         $classGroups = ClassGroup::query()
             ->when($currentYear, fn ($q) => $q->where('academic_year_id', $currentYear->id))
             ->where('active', true)
+            ->with('program')
             ->orderBy('grade')
             ->orderBy('name')
             ->get();
@@ -135,14 +136,12 @@ class TeacherJournalController extends Controller
             ->orderBy('name')
             ->get();
 
-        $teachers = Teacher::query()->where('active', true)->orderBy('name')->get();
-
         return view('journals.create', [
             'date' => $date,
             'mySchedules' => $mySchedules,
             'classGroups' => $classGroups,
             'subjects' => $subjects,
-            'teachers' => $teachers,
+            'currentTeacher' => $user->teacher,
             'sessionStatuses' => TeacherJournal::SESSION_STATUSES,
             'absenceReasons' => TeacherJournal::ABSENCE_REASONS,
         ]);
@@ -167,7 +166,6 @@ class TeacherJournalController extends Controller
             'ends_at' => ['required_without:schedule_id', 'nullable', 'date_format:H:i', 'after:starts_at'],
             'session_status' => ['required', 'in:held,teacher_absent,replaced'],
             'absence_reason' => ['nullable', 'in:izin,sakit,dinas,tanpa_keterangan'],
-            'teacher_id' => ['nullable', 'exists:teachers,id'],
             'room' => ['nullable', 'string', 'max:100'],
             'topic' => ['nullable', 'string', 'max:255'],
             'objective' => ['nullable', 'string'],
@@ -177,10 +175,6 @@ class TeacherJournalController extends Controller
             'notes' => ['nullable', 'string'],
             'submit_action' => ['nullable', 'in:draft,sign'],
         ]);
-
-        if (empty($validated['teacher_id']) && ($validated['session_status'] !== TeacherJournal::SESSION_TEACHER_ABSENT)) {
-            $validated['teacher_id'] = $user->teacher->id;
-        }
 
         $journal = $journalService->createNew($validated, $user);
 
@@ -203,21 +197,25 @@ class TeacherJournalController extends Controller
         $journal->load(['schedule', 'classGroup', 'subject', 'teacher', 'validator', 'signoffLogs.user', 'correctionRequests.requester']);
 
         $canEdit = $this->canEditJournal($user, $journal) && $journal->isEditable();
-        $canValidate = $user->hasAnyRole([RoleSyncService::ROLE_ADMIN, RoleSyncService::ROLE_WAKA_KEPSEK]);
+        $canValidate = $user->hasAnyRole(RoleSyncService::MONITOR_ROLES);
 
         if (! $canEdit && ! $canValidate && $journal->teacher_id !== $user->teacher?->id) {
             abort(403, 'Anda tidak memiliki akses untuk melihat jurnal ini.');
         }
 
+        $canRequestCorrection = $this->userIsActiveTeacher($user)
+            && $journal->teacher_id === $user->teacher->id
+            && in_array($journal->status, [TeacherJournal::STATUS_SIGNED, TeacherJournal::STATUS_VALIDATED], true);
+
         return view('journals.edit', [
             'schedule' => $journal->schedule,
             'date' => $journal->date,
             'journal' => $journal,
-            'teachers' => Teacher::query()->where('active', true)->orderBy('name')->get(),
             'sessionStatuses' => TeacherJournal::SESSION_STATUSES,
             'absenceReasons' => TeacherJournal::ABSENCE_REASONS,
             'canEdit' => $canEdit,
             'canValidate' => $canValidate,
+            'canRequestCorrection' => $canRequestCorrection,
         ]);
     }
 
@@ -234,7 +232,6 @@ class TeacherJournalController extends Controller
         $validated = $request->validate([
             'session_status' => ['required', 'in:held,teacher_absent,replaced'],
             'absence_reason' => ['nullable', 'in:izin,sakit,dinas,tanpa_keterangan'],
-            'teacher_id' => ['nullable', 'exists:teachers,id'],
             'room' => ['nullable', 'string', 'max:100'],
             'topic' => ['nullable', 'string', 'max:255'],
             'objective' => ['nullable', 'string'],
@@ -264,7 +261,7 @@ class TeacherJournalController extends Controller
             ->first();
 
         $isTeacher = $this->userIsActiveTeacher($user);
-        $canValidate = $user->hasAnyRole([RoleSyncService::ROLE_ADMIN, RoleSyncService::ROLE_WAKA_KEPSEK]);
+        $canValidate = $user->hasAnyRole(RoleSyncService::MONITOR_ROLES);
 
         if (! $journal && ! $isTeacher) {
             abort(403, 'Hanya guru yang dapat membuat jurnal pembelajaran baru. Admin hanya memantau dan memvalidasi.');
@@ -272,15 +269,20 @@ class TeacherJournalController extends Controller
 
         $canEdit = $isTeacher && (! $journal || ($journal->isEditable() && $this->canEditJournal($user, $journal)));
 
+        $canRequestCorrection = $isTeacher
+            && $journal !== null
+            && $journal->teacher_id === $user->teacher->id
+            && in_array($journal->status, [TeacherJournal::STATUS_SIGNED, TeacherJournal::STATUS_VALIDATED], true);
+
         return view('journals.edit', [
             'schedule' => $schedule,
             'date' => $date,
             'journal' => $journal,
-            'teachers' => Teacher::query()->where('active', true)->orderBy('name')->get(),
             'sessionStatuses' => TeacherJournal::SESSION_STATUSES,
             'absenceReasons' => TeacherJournal::ABSENCE_REASONS,
             'canEdit' => $canEdit,
             'canValidate' => $canValidate,
+            'canRequestCorrection' => $canRequestCorrection,
         ]);
     }
 
@@ -296,7 +298,6 @@ class TeacherJournalController extends Controller
             'date' => ['required', 'date'],
             'session_status' => ['required', 'in:held,teacher_absent,replaced'],
             'absence_reason' => ['nullable', 'in:izin,sakit,dinas,tanpa_keterangan'],
-            'teacher_id' => ['nullable', 'exists:teachers,id'],
             'room' => ['nullable', 'string', 'max:100'],
             'topic' => ['nullable', 'string', 'max:255'],
             'objective' => ['nullable', 'string'],
@@ -408,12 +409,6 @@ class TeacherJournalController extends Controller
             return false;
         }
 
-        $teacherId = $user->teacher->id;
-
-        if ($journal->teacher_id === null || $journal->teacher_id === $teacherId) {
-            return true;
-        }
-
-        return $journal->schedule?->teacher_id === $teacherId;
+        return $journal->teacher_id === null || $journal->teacher_id === $user->teacher->id;
     }
 }

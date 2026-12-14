@@ -9,7 +9,6 @@ use App\Models\ImportBatchRow;
 use App\Models\Program;
 use App\Models\Schedule;
 use App\Models\Semester;
-use App\Models\Student;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
@@ -46,13 +45,8 @@ class ExcelImportService
             ],
             'class_groups' => [
                 'label' => 'Rombongan Belajar',
-                'columns' => ['academic_year', 'program_code', 'name', 'grade', 'homeroom_employee_no', 'active'],
-                'example' => ['2026/2027', 'TM', 'X TM 1', '10', '198501012010011001', '1'],
-            ],
-            'students' => [
-                'label' => 'Data Siswa',
-                'columns' => ['student_no', 'name', 'class_group_name', 'academic_year', 'email', 'active'],
-                'example' => ['20260001', 'Ahmad Fauzi', 'X TM 1', '2026/2027', 'ahmad@siswa.smkn4.sch.id', '1'],
+                'columns' => ['academic_year', 'program_code', 'name', 'grade', 'active'],
+                'example' => ['2026/2027', 'TM', 'X TM 1', '10', '1'],
             ],
             'subjects' => [
                 'label' => 'Mata Pelajaran',
@@ -255,7 +249,6 @@ class ExcelImportService
                         'programs' => $this->upsertProgram($payload),
                         'teachers' => $this->upsertTeacher($payload),
                         'class_groups' => $this->upsertClassGroup($payload),
-                        'students' => $this->upsertStudent($payload),
                         'subjects' => $this->upsertSubject($payload),
                         'schedules' => $this->upsertSchedule($payload),
                         default => throw new \RuntimeException("Tipe import tidak didukung: {$batch->type}"),
@@ -313,7 +306,6 @@ class ExcelImportService
             'programs' => ['code', 'name'],
             'teachers' => ['employee_no', 'name'],
             'class_groups' => ['academic_year', 'program_code', 'name', 'grade'],
-            'students' => ['student_no', 'name', 'class_group_name'],
             'subjects' => ['name', 'group_type', 'grade'],
             'schedules' => ['class_group_name', 'subject_name', 'day_of_week', 'period_start', 'period_end', 'starts_at', 'ends_at'],
             default => [],
@@ -383,7 +375,6 @@ class ExcelImportService
                 $programCode = strtoupper(trim((string) ($assoc['program_code'] ?? '')));
                 $name = trim((string) ($assoc['name'] ?? ''));
                 $grade = (int) ($assoc['grade'] ?? 0);
-                $homeroomNo = $this->nullIfEmpty($assoc['homeroom_employee_no'] ?? null);
                 $active = $this->parseBool($assoc['active'] ?? true);
 
                 $academicYear = AcademicYear::where('name', $academicYearName)->first();
@@ -400,13 +391,6 @@ class ExcelImportService
                 if (! in_array($grade, [10, 11, 12], true)) {
                     $errors[] = 'Tingkat (grade) harus 10, 11, atau 12.';
                 }
-                $homeroomTeacher = null;
-                if ($homeroomNo !== null) {
-                    $homeroomTeacher = Teacher::where('employee_no', $homeroomNo)->first();
-                    if (! $homeroomTeacher) {
-                        $errors[] = "Wali kelas dengan employee_no '{$homeroomNo}' tidak ditemukan.";
-                    }
-                }
                 $dupKey = "cg:{$academicYearName}:{$name}";
                 if ($name !== '' && isset($seenKeys[$dupKey])) {
                     $errors[] = "Duplikasi rombel '{$name}' pada tahun ajaran '{$academicYearName}' di file.";
@@ -420,53 +404,6 @@ class ExcelImportService
                     'program_id' => $program?->id,
                     'name' => $name,
                     'grade' => $grade,
-                    'homeroom_employee_no' => $homeroomNo,
-                    'homeroom_teacher_id' => $homeroomTeacher?->id,
-                    'active' => $active,
-                ];
-                break;
-
-            case 'students':
-                $studentNo = trim((string) ($assoc['student_no'] ?? ''));
-                $name = trim((string) ($assoc['name'] ?? ''));
-                $classGroupName = trim((string) ($assoc['class_group_name'] ?? ''));
-                $academicYearName = $this->nullIfEmpty($assoc['academic_year'] ?? null);
-                $email = $this->nullIfEmpty($assoc['email'] ?? null);
-                $active = $this->parseBool($assoc['active'] ?? true);
-
-                if ($studentNo === '') {
-                    $errors[] = 'NIS (student_no) wajib diisi.';
-                }
-                if ($name === '') {
-                    $errors[] = 'Nama siswa wajib diisi.';
-                }
-                $academicYear = $academicYearName
-                    ? AcademicYear::where('name', $academicYearName)->first()
-                    : AcademicYear::current();
-                if (! $academicYear) {
-                    $errors[] = 'Tahun ajaran tidak ditemukan atau belum ada tahun ajaran aktif.';
-                }
-                $classGroup = $academicYear
-                    ? ClassGroup::where('academic_year_id', $academicYear->id)->where('name', $classGroupName)->first()
-                    : null;
-                if (! $classGroup) {
-                    $errors[] = "Rombel '{$classGroupName}' tidak ditemukan pada tahun ajaran terkait.";
-                }
-                if ($email !== null && ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                    $errors[] = "Format email tidak valid: {$email}.";
-                }
-                if ($studentNo !== '' && isset($seenKeys["student:{$studentNo}"])) {
-                    $errors[] = "Duplikasi student_no '{$studentNo}' di file.";
-                }
-                $seenKeys["student:{$studentNo}"] = true;
-
-                $normalized = [
-                    'student_no' => $studentNo,
-                    'name' => $name,
-                    'class_group_name' => $classGroupName,
-                    'class_group_id' => $classGroup?->id,
-                    'academic_year' => $academicYear?->name,
-                    'email' => $email,
                     'active' => $active,
                 ];
                 break;
@@ -575,7 +512,7 @@ class ExcelImportService
                 }
 
                 if ($dayOfWeek === null) {
-                    $errors[] = 'Hari (day_of_week) harus 1–5 atau Senin–Jumat.';
+                    $errors[] = 'Hari (day_of_week) harus 1â€“5 atau Seninâ€“Jumat.';
                 }
                 if ($periodStart < 1 || $periodEnd < 1 || $periodStart > $periodEnd) {
                     $errors[] = 'Rentang jam pelajaran (period_start/period_end) tidak valid.';
@@ -704,28 +641,11 @@ class ExcelImportService
         $cg->fill([
             'academic_year_id' => $payload['academic_year_id'],
             'program_id' => $payload['program_id'],
-            'homeroom_teacher_id' => $payload['homeroom_teacher_id'] ?? null,
             'name' => $payload['name'],
             'grade' => $payload['grade'],
             'active' => (bool) ($payload['active'] ?? true),
         ]);
         $cg->save();
-    }
-
-    private function upsertStudent(array $payload): void
-    {
-        $student = Student::withTrashed()->where('student_no', $payload['student_no'])->first() ?? new Student();
-        if ($student->trashed()) {
-            $student->restore();
-        }
-        $student->fill([
-            'student_no' => $payload['student_no'],
-            'name' => $payload['name'],
-            'class_group_id' => $payload['class_group_id'],
-            'email' => $payload['email'] ?? null,
-            'active' => (bool) ($payload['active'] ?? true),
-        ]);
-        $student->save();
     }
 
     private function upsertSubject(array $payload): void

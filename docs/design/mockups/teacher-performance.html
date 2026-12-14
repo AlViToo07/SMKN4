@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hi-fi 4 — Monitoring Kinerja Guru (desktop) · SIMPJ</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .pct{display:flex;align-items:center;gap:10px;min-width:190px}
+  .pct .n{min-width:58px;text-align:right;font-weight:700}
+  .lv{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;min-width:84px}
+  .lv-good{color:var(--color-ok-700)}.lv-mid{color:var(--color-warn-700)}.lv-low{color:var(--color-danger-700)}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+</style>
+</head>
+<body class="desk">
+<script src="sprite.js"></script>
+<div class="shell">
+  <aside class="side" aria-label="Navigasi utama">
+    <div class="brand"><span class="logo">S4</span><span>SIMPJ<br><span class="xs" style="font-weight:500;color:#A9B8DB">Repository Jurnal</span></span></div>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-home"/></svg>Dashboard</a>
+    <div class="nav-sec">Jurnal</div>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-shield-check"/></svg>Validasi Jurnal<span class="count">12</span></a>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-book"/></svg>Semua Jurnal</a>
+    <div class="nav-sec">Pemantauan</div>
+    <a class="nav" href="#" aria-current="page"><svg class="ic"><use href="#i-chart"/></svg>Kinerja Guru</a>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-inbox"/></svg>Permintaan Koreksi<span class="count">2</span></a>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-list"/></svg>Log Audit</a>
+    <div style="flex:1"></div>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-key"/></svg>Ubah Kata Sandi</a>
+    <a class="nav" href="#"><svg class="ic"><use href="#i-logout"/></svg>Keluar</a>
+  </aside>
+
+  <div style="min-width:0;display:flex;flex-direction:column">
+    <header class="top">
+      <span class="chip chip-sem"><svg class="ic"><use href="#i-calendar"/></svg>2026/2027 · Ganjil</span>
+      <span class="grow"></span>
+      <div class="row gap12"><div style="text-align:right"><div class="sm b">Drs. Hadi Wijaya, M.Pd</div><div class="xs muted">Waka Kurikulum</div></div><span class="avatar">HW</span></div>
+    </header>
+
+    <main class="main">
+      <div class="row between wrap gap16">
+        <div><h1 class="x2 bb">Kinerja Pengisian Jurnal Guru</h1>
+          <p class="muted sm">Jurnal terisi dibanding target jadwal blok. Akhir pekan dan hari libur tidak dihitung.</p></div>
+        <!-- Visible ONLY to waka_kurikulum (hidden entirely for kepsek) -->
+        <button class="btn btn-success"><svg class="ic"><use href="#i-download"/></svg>Export Excel (.xlsx)</button>
+      </div>
+
+      <!-- Filters -->
+      <div class="card card-p">
+        <div class="row wrap gap16" style="align-items:flex-end">
+          <div class="field"><label class="label" for="from">Dari tanggal</label><input class="input" id="from" value="01/12/2026" style="width:150px"></div>
+          <div class="field"><label class="label" for="to">Sampai tanggal</label><input class="input" id="to" value="09/12/2026" style="width:150px"></div>
+          <div class="row gap4 wrap" role="group" aria-label="Rentang cepat">
+            <button class="chip" aria-pressed="false">Minggu ini</button>
+            <button class="chip" aria-pressed="true">Bulan ini</button>
+            <button class="chip" aria-pressed="false">Semester ini</button>
+          </div>
+          <div class="field grow" style="min-width:200px"><label class="label" for="cari">Cari guru</label><input class="input" id="cari" placeholder="Nama atau NIP"></div>
+          <button class="btn btn-primary">Terapkan</button>
+        </div>
+        <p class="xs muted mt12">Periode 1–9 Des 2026 · 7 hari kerja dihitung, 0 hari libur dikecualikan.</p>
+      </div>
+
+      <!-- Summary -->
+      <div class="grid3">
+        <div class="card kpi"><span class="sm muted b">Rata-rata tingkat pengisian</span><span class="v">78,3%</span><span class="xs muted">166 dari 212 target jadwal (12 guru yang ditampilkan)</span></div>
+        <div class="card kpi"><span class="sm muted b">Perlu perhatian (&lt; 50%)</span><span class="v" style="color:var(--color-danger-700)">2 guru</span><span class="xs muted">Hendra Gunawan, Yusuf Hidayat</span></div>
+        <div class="card kpi"><span class="sm muted b">Jurnal dikembalikan</span><span class="v" style="color:var(--color-warn-700)">9</span><span class="xs muted">Menunggu revisi guru</span></div>
+      </div>
+
+      <div class="row between wrap gap12">
+        <div class="legend" aria-label="Keterangan tingkat pengisian">
+          <b>Tingkat pengisian:</b>
+          <span class="lv-good"><svg class="ic"><use href="#i-check-circle"/></svg>Baik ≥ 80%</span>
+          <span class="lv-mid"><svg class="ic"><use href="#i-warn"/></svg>Perhatian 50–79%</span>
+          <span class="lv-low"><svg class="ic"><use href="#i-x-circle"/></svg>Rendah &lt; 50%</span>
+        </div>
+        <span class="xs muted">Klik judul kolom untuk mengurutkan · Urutan sekarang: Tingkat pengisian ↓</span>
+      </div>
+
+      <div class="tbl-wrap" style="max-height:560px">
+        <table class="tbl">
+          <caption class="sr-only">Kinerja pengisian jurnal per guru, 1–9 Desember 2026</caption>
+          <thead><tr>
+            <th scope="col"><button class="th-sort">Guru <svg class="ic" style="width:14px"><use href="#i-sort"/></svg></button></th>
+            <th scope="col" class="r"><button class="th-sort">Target <svg class="ic" style="width:14px"><use href="#i-sort"/></svg></button></th>
+            <th scope="col" class="r"><button class="th-sort">Terisi <svg class="ic" style="width:14px"><use href="#i-sort"/></svg></button></th>
+            <th scope="col"><button class="th-sort" aria-sort="descending">Tingkat pengisian <svg class="ic" style="width:14px"><use href="#i-sort"/></svg></button></th>
+            <th scope="col" class="r">Draf</th><th scope="col" class="r">Disahkan</th><th scope="col" class="r">Divalidasi</th><th scope="col" class="r">Dikembalikan</th><th scope="col" class="r">Berhalangan</th>
+          </tr></thead>
+          <tbody class="num">
+            <tr><td><b>Lestari Handayani, S.Pd</b><div class="td-sub">198208242008012006</div></td><td class="r">12</td><td class="r">12</td><td><div class="pct"><div class="bar"><i class="f-good" style="width:100%"></i></div><span class="n">100%</span><span class="lv lv-good"><svg class="ic"><use href="#i-check-circle"/></svg>Baik</span></div></td><td class="r">0</td><td class="r">0</td><td class="r">12</td><td class="r">0</td><td class="r">0</td></tr>
+            <tr><td><b>Budi Santoso, S.Pd</b><div class="td-sub">198501012010011001</div></td><td class="r">20</td><td class="r">19</td><td><div class="pct"><div class="bar"><i class="f-good" style="width:95%"></i></div><span class="n">95,0%</span><span class="lv lv-good"><svg class="ic"><use href="#i-check-circle"/></svg>Baik</span></div></td><td class="r">1</td><td class="r">3</td><td class="r">14</td><td class="r">1</td><td class="r">0</td></tr>
+            <tr><td><b>Rina Wulandari, S.Pd</b><div class="td-sub">198703152011012005</div></td><td class="r">16</td><td class="r">15</td><td><div class="pct"><div class="bar"><i class="f-good" style="width:93.8%"></i></div><span class="n">93,8%</span><span class="lv lv-good"><svg class="ic"><use href="#i-check-circle"/></svg>Baik</span></div></td><td class="r">0</td><td class="r">1</td><td class="r">14</td><td class="r">0</td><td class="r">0</td></tr>
+            <tr><td><b>Maya Sari, S.Pd</b><div class="td-sub">199203212018032001</div></td><td class="r">14</td><td class="r">13</td><td><div class="pct"><div class="bar"><i class="f-good" style="width:92.9%"></i></div><span class="n">92,9%</span><span class="lv lv-good"><svg class="ic"><use href="#i-check-circle"/></svg>Baik</span></div></td><td class="r">0</td><td class="r">3</td><td class="r">9</td><td class="r">1</td><td class="r">0</td></tr>
+            <tr><td><b>Siti Aminah, S.Kom</b><div class="td-sub">198904122014022003</div></td><td class="r">20</td><td class="r">18</td><td><div class="pct"><div class="bar"><i class="f-good" style="width:90%"></i></div><span class="n">90,0%</span><span class="lv lv-good"><svg class="ic"><use href="#i-check-circle"/></svg>Baik</span></div></td><td class="r">0</td><td class="r">2</td><td class="r">15</td><td class="r">1</td><td class="r">1</td></tr>
+            <tr><td><b>Dewi Kartika, S.Pd</b><div class="td-sub">199001102015032002</div></td><td class="r">18</td><td class="r">16</td><td><div class="pct"><div class="bar"><i class="f-good" style="width:88.9%"></i></div><span class="n">88,9%</span><span class="lv lv-good"><svg class="ic"><use href="#i-check-circle"/></svg>Baik</span></div></td><td class="r">1</td><td class="r">2</td><td class="r">12</td><td class="r">1</td><td class="r">0</td></tr>
+            <tr><td><b>Bambang Susilo, S.Pd</b><div class="td-sub">197706052003121005</div></td><td class="r">16</td><td class="r">14</td><td><div class="pct"><div class="bar"><i class="f-good" style="width:87.5%"></i></div><span class="n">87,5%</span><span class="lv lv-good"><svg class="ic"><use href="#i-check-circle"/></svg>Baik</span></div></td><td class="r">2</td><td class="r">1</td><td class="r">10</td><td class="r">1</td><td class="r">1</td></tr>
+            <tr><td><b>Putri Anggraini, S.Kom</b><div class="td-sub">199107302019032004</div></td><td class="r">20</td><td class="r">16</td><td><div class="pct"><div class="bar"><i class="f-good" style="width:80%"></i></div><span class="n">80,0%</span><span class="lv lv-good"><svg class="ic"><use href="#i-check-circle"/></svg>Baik</span></div></td><td class="r">0</td><td class="r">2</td><td class="r">13</td><td class="r">1</td><td class="r">0</td></tr>
+            <tr><td><b>Agus Prasetyo, S.T.</b><div class="td-sub">197912202005011003</div></td><td class="r">24</td><td class="r">17</td><td><div class="pct"><div class="bar"><i class="f-mid" style="width:70.8%"></i></div><span class="n">70,8%</span><span class="lv lv-mid"><svg class="ic"><use href="#i-warn"/></svg>Perhatian</span></div></td><td class="r">2</td><td class="r">4</td><td class="r">10</td><td class="r">1</td><td class="r">2</td></tr>
+            <tr><td><b>Fajar Nugroho, S.T.</b><div class="td-sub">198411182010011002</div></td><td class="r">22</td><td class="r">14</td><td><div class="pct"><div class="bar"><i class="f-mid" style="width:63.6%"></i></div><span class="n">63,6%</span><span class="lv lv-mid"><svg class="ic"><use href="#i-warn"/></svg>Perhatian</span></div></td><td class="r">1</td><td class="r">5</td><td class="r">7</td><td class="r">1</td><td class="r">3</td></tr>
+            <tr><td><b>Hendra Gunawan, S.Kom</b><div class="td-sub">198605082012011004</div></td><td class="r">20</td><td class="r">9</td><td><div class="pct"><div class="bar"><i class="f-low" style="width:45%"></i></div><span class="n">45,0%</span><span class="lv lv-low"><svg class="ic"><use href="#i-x-circle"/></svg>Rendah</span></div></td><td class="r">3</td><td class="r">2</td><td class="r">3</td><td class="r">1</td><td class="r">1</td></tr>
+            <tr><td><b>Yusuf Hidayat, S.Pd.I</b><div class="td-sub">198009122006041002</div></td><td class="r">10</td><td class="r">3</td><td><div class="pct"><div class="bar"><i class="f-low" style="width:30%"></i></div><span class="n">30,0%</span><span class="lv lv-low"><svg class="ic"><use href="#i-x-circle"/></svg>Rendah</span></div></td><td class="r">1</td><td class="r">1</td><td class="r">1</td><td class="r">0</td><td class="r">1</td></tr>
+          </tbody>
+          <tfoot class="num"><tr><td>TOTAL (12 guru)</td><td class="r">212</td><td class="r">166</td><td><div class="pct"><div class="bar"><i class="f-mid" style="width:78.3%"></i></div><span class="n">78,3%</span><span class="lv lv-mid"><svg class="ic"><use href="#i-warn"/></svg>Perhatian</span></div></td><td class="r">11</td><td class="r">26</td><td class="r">120</td><td class="r">9</td><td class="r">9</td></tr></tfoot>
+        </table>
+      </div>
+      <p class="xs muted">Catatan perhitungan: <b>Terisi</b> = semua jurnal guru pada periode (termasuk jurnal mandiri). <b>Tingkat pengisian</b> = min(Terisi, Target) ÷ Target, jadi jurnal mandiri tidak membuat persentase melebihi 100%. Draf + Disahkan + Divalidasi + Dikembalikan = Terisi. “Berhalangan” adalah bagian dari Terisi.</p>
+
+      <div class="note" style="max-width:none"><h3>Catatan desain</h3>
+        <ul>
+          <li><b>Tingkat pengisian = bar + angka + ikon + kata</b> (Baik/Perhatian/Rendah). Warna hanya penguat; warna merah/kuning/hijau semuanya lolos kontras AA (≥ 6:1).</li>
+          <li><b>Tombol Export Excel</b> ada di kanan-atas judul, hanya dirender untuk <code>waka_kurikulum</code>. Untuk <code>kepsek</code> elemen ini <b>tidak ada di DOM</b>, bukan nonaktif. Export memakai rentang tanggal pada filter.</li>
+          <li>Judul kolom bisa diurutkan (<code>aria-sort</code>); baris TOTAL menempel di bawah saat menggulir; header tabel menempel di atas.</li>
+          <li>Di &lt; 768 px tabel berubah menjadi daftar kartu per guru (bar + tiga angka kunci, sisanya dalam “Lihat rincian”).</li>
+        </ul></div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

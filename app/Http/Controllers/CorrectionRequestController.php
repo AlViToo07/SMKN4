@@ -14,10 +14,11 @@ class CorrectionRequestController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $canDecide = $user->hasAnyRole([RoleSyncService::ROLE_WAKA_KEPSEK, RoleSyncService::ROLE_ADMIN]);
+        $canViewAll = $user->hasAnyRole(RoleSyncService::MONITOR_ROLES);
+        $canDecide = $user->hasRole(RoleSyncService::ROLE_WAKA_KURIKULUM);
 
         $requests = CorrectionRequest::query()
-            ->when(! $canDecide, fn ($q) => $q->where('requested_by', $user->id))
+            ->when(! $canViewAll, fn ($q) => $q->where('requested_by', $user->id))
             ->with(['requester', 'decider', 'document'])
             ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
             ->orderByDesc('created_at')
@@ -32,19 +33,18 @@ class CorrectionRequestController extends Controller
     public function store(Request $request, CorrectionRequestService $service): RedirectResponse
     {
         $validated = $request->validate([
-            'document_type' => ['required', 'in:daily_attendance,teacher_journal'],
+            'document_type' => ['required', 'in:teacher_journal'],
             'document_id' => ['required', 'integer'],
             'reason' => ['required', 'string', 'max:2000'],
         ]);
 
         $service->submit(
-            $validated['document_type'],
             (int) $validated['document_id'],
             $request->user(),
             $validated['reason']
         );
 
-        return back()->with('success', 'Permintaan koreksi berhasil diajukan dan menunggu keputusan Waka/Kepsek.');
+        return back()->with('success', 'Permintaan koreksi berhasil diajukan kepada Waka Kurikulum.');
     }
 
     public function decide(
@@ -52,8 +52,8 @@ class CorrectionRequestController extends Controller
         CorrectionRequest $correctionRequest,
         CorrectionRequestService $service
     ): RedirectResponse {
-        if (! $request->user()->hasAnyRole([RoleSyncService::ROLE_WAKA_KEPSEK, RoleSyncService::ROLE_ADMIN])) {
-            abort(403);
+        if (! $request->user()->hasRole(RoleSyncService::ROLE_WAKA_KURIKULUM)) {
+            abort(403, 'Hanya Waka Kurikulum yang dapat memutuskan permintaan koreksi guru.');
         }
 
         $validated = $request->validate([
@@ -63,7 +63,7 @@ class CorrectionRequestController extends Controller
         $service->decide($correctionRequest, $request->user(), $validated['decision']);
 
         $msg = $validated['decision'] === 'approved'
-            ? 'Permintaan koreksi disetujui. Dokumen telah dibuka kembali untuk revisi dan pengesahan ulang.'
+            ? 'Permintaan koreksi disetujui. Jurnal telah dibuka kembali agar guru dapat memperbaiki dan mengesahkan ulang.'
             : 'Permintaan koreksi ditolak.';
 
         return back()->with('success', $msg);

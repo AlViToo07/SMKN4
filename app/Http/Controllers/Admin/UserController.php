@@ -31,7 +31,7 @@ class UserController extends Controller
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
             'password' => ['required', 'string', 'min:6'],
             'manual_roles' => ['nullable', 'array'],
-            'manual_roles.*' => ['in:admin,waka_kepsek'],
+            'manual_roles.*' => ['in:admin,waka_kurikulum,kepsek'],
             'teacher_id' => ['nullable', 'exists:teachers,id'],
         ]);
 
@@ -63,7 +63,7 @@ class UserController extends Controller
             'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
             'is_active' => ['nullable', 'boolean'],
             'manual_roles' => ['nullable', 'array'],
-            'manual_roles.*' => ['in:admin,waka_kepsek'],
+            'manual_roles.*' => ['in:admin,waka_kurikulum,kepsek'],
         ]);
 
         $user->update([
@@ -73,7 +73,7 @@ class UserController extends Controller
         ]);
 
         $manualRoles = $validated['manual_roles'] ?? [];
-        foreach ([RoleSyncService::ROLE_ADMIN, RoleSyncService::ROLE_WAKA_KEPSEK] as $manualRole) {
+        foreach (RoleSyncService::MANUAL_ROLES as $manualRole) {
             if (in_array($manualRole, $manualRoles, true)) {
                 if (! $user->hasRole($manualRole)) {
                     $user->assignRole($manualRole);

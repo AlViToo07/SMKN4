@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galeri Mockup Hi-Fi — SIMPJ Repository Jurnal Pembelajaran SMKN 4</title>
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body class="desk">
+<script src="sprite.js"></script>
+<header class="pagehead">
+  <div class="row gap12">
+    <span class="logo" style="width:38px;height:38px;border-radius:10px;background:var(--color-brand-700);color:#fff;display:grid;place-items:center;font-weight:800">S4</span>
+    <div>
+      <h1 class="x2 bb">SIMPJ — Repository Jurnal Pembelajaran SMKN 4</h1>
+      <p class="muted sm">Sistem Desain &amp; 6 Mockup Hi-Fi (HTML + CSS lokal mandiri, tanpa CDN/font eksternal, lolos kontras WCAG 2.2 AA)</p>
+    </div>
+  </div>
+</header>
+
+<main class="main" style="max-width:1160px;margin:0 auto">
+  <div class="banner bn-info">
+    <svg class="ic ic-lg"><use href="#i-info"/></svg>
+    <div><b>Fokus Produk:</b> Arsip digital jurnal pembelajaran harian guru &amp; pemantauan kinerja pengajaran untuk Waka Kurikulum dan Kepala Sekolah. <b>Bukan sistem absensi siswa</b> (tanpa absensi siswa, tanpa data siswa, tanpa peran wali kelas, tanpa akun siswa).</div>
+  </div>
+
+  <div class="grid3">
+    <a class="card card-p col" href="guru-dashboard.html" style="text-decoration:none;color:inherit">
+      <span class="badge st-signed" style="align-self:flex-start">1 · Mobile 360px · Guru</span>
+      <h2 class="lg bb mt8">Dashboard Guru</h2>
+      <p class="sm muted">“Jadwal Mengajar Saya” hari ini, banner revisi, 5 status kartu dengan 1 aksi utama, dan bottom nav ramah jempol.</p>
+    </a>
+
+    <a class="card card-p col" href="create-journal.html" style="text-decoration:none;color:inherit">
+      <span class="badge st-signed" style="align-self:flex-start">2 · Mobile 360px · Guru</span>
+      <h2 class="lg bb mt8">Buat Jurnal Baru</h2>
+      <p class="sm muted">Mode Dari Jadwal (±60 detik) vs Isi Manual, field terkunci “Guru Pelaksana = Anda”, status Guru Berhalangan, galat inline &amp; mode tanpa sinyal.</p>
+    </a>
+
+    <a class="card card-p col" href="validation-queue.html" style="text-decoration:none;color:inherit">
+      <span class="badge st-valid" style="align-self:flex-start">3 · Desktop 1280px · Waka/Kepsek</span>
+      <h2 class="lg bb mt8">Antrean Validasi Jurnal</h2>
+      <p class="sm muted">Split-view tabel + panel baca-saja, pintasan keyboard aman (J/K/V/R), timeline SHA-256, dan validasi massal terkontrol.</p>
+    </a>
+
+    <a class="card card-p col" href="teacher-performance.html" style="text-decoration:none;color:inherit">
+      <span class="badge st-valid" style="align-self:flex-start">4 · Desktop 1280px · Waka/Kepsek</span>
+      <h2 class="lg bb mt8">Monitoring Kinerja Guru</h2>
+      <p class="sm muted">Filter rentang tanggal, bar + ikon + angka tingkat pengisian, baris TOTAL menempel, dan tombol Export Excel khusus Waka Kurikulum.</p>
+    </a>
+
+    <a class="card card-p col" href="import-preview.html" style="text-decoration:none;color:inherit">
+      <span class="badge st-draft" style="align-self:flex-start">5 · Desktop 1280px · Admin</span>
+      <h2 class="lg bb mt8">Pratinjau Import Excel</h2>
+      <p class="sm muted">Stepper 4 tahap, jaminan eksplisit tidak menghapus data lama, tab baris valid/galat, pesan perbaikan per baris &amp; peringatan ruang.</p>
+    </a>
+
+    <a class="card card-p col" href="sign-modal.html" style="text-decoration:none;color:inherit">
+      <span class="badge st-return" style="align-self:flex-start">6 · Mobile &amp; Desktop · Semua Peran</span>
+      <h2 class="lg bb mt8">Modal “Sah” &amp; Keputusan</h2>
+      <p class="sm muted">Bottom sheet legalisir guru (penjelasan nama, peran, IP, waktu &amp; hash SHA-256), dialog Kembalikan, Validasi, Koreksi, dan Toast.</p>
+    </a>
+  </div>
+</main>
+</body>
+</html>

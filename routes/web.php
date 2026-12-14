@@ -4,17 +4,15 @@ use App\Http\Controllers\Admin\AcademicStructureController;
 use App\Http\Controllers\Admin\ClassGroupController;
 use App\Http\Controllers\Admin\ImportController;
 use App\Http\Controllers\Admin\ScheduleController;
-use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\SubjectController;
 use App\Http\Controllers\Admin\TeacherController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CorrectionRequestController;
-use App\Http\Controllers\DailyAttendanceController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\SignoffLogController;
 use App\Http\Controllers\TeacherJournalController;
-use App\Http\Controllers\WeeklyAttendanceReviewController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => auth()->check()
@@ -31,28 +29,7 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Absensi Harian
-    Route::prefix('attendance')->name('attendance.')->group(function (): void {
-        Route::get('/daily', [DailyAttendanceController::class, 'index'])->name('daily.index');
-        Route::get('/daily/{classGroup}', [DailyAttendanceController::class, 'show'])->name('daily.show');
-        Route::post('/daily/{dailyAttendance}/save', [DailyAttendanceController::class, 'save'])->name('daily.save');
-        Route::post('/daily/{dailyAttendance}/sign', [DailyAttendanceController::class, 'sign'])->name('daily.sign');
-        Route::post('/daily/{dailyAttendance}/override-responsible', [DailyAttendanceController::class, 'overrideResponsible'])
-            ->middleware('role:admin|waka_kepsek')
-            ->name('daily.override-responsible');
-
-        // Rekap & Cek Silang Mingguan Wali Kelas
-        Route::get('/weekly', [WeeklyAttendanceReviewController::class, 'index'])
-            ->middleware('role:wali_kelas|waka_kepsek|admin')
-            ->name('weekly.index');
-        Route::post('/weekly/{weeklyReview}/decide', [WeeklyAttendanceReviewController::class, 'decide'])
-            ->middleware('role:wali_kelas|waka_kepsek|admin')
-            ->name('weekly.decide');
-
-        Route::get('/recap', [WeeklyAttendanceReviewController::class, 'semesterRecap'])->name('recap');
-    });
-
-    // Jurnal Pembelajaran Guru & Validasi Waka/Admin
+    // Jurnal pembelajaran: guru mengisi, waka kurikulum & kepsek memantau dan memvalidasi.
     Route::prefix('journals')->name('journals.')->group(function (): void {
         Route::get('/', [TeacherJournalController::class, 'index'])->name('index');
         Route::get('/create', [TeacherJournalController::class, 'create'])
@@ -62,10 +39,10 @@ Route::middleware('auth')->group(function (): void {
             ->middleware('role:guru')
             ->name('store');
         Route::get('/validation', [TeacherJournalController::class, 'validationQueue'])
-            ->middleware('role:waka_kepsek|admin')
+            ->middleware('role:waka_kurikulum|kepsek')
             ->name('validation');
         Route::post('/{journal}/validate', [TeacherJournalController::class, 'validateDecision'])
-            ->middleware('role:waka_kepsek|admin')
+            ->middleware('role:waka_kurikulum|kepsek')
             ->name('validate');
         Route::get('/schedule/{schedule}', [TeacherJournalController::class, 'edit'])->name('edit');
         Route::post('/schedule/{schedule}/save', [TeacherJournalController::class, 'save'])
@@ -80,21 +57,33 @@ Route::middleware('auth')->group(function (): void {
             ->name('sign');
     });
 
-    // Permintaan Koreksi
+    // Monitoring kinerja guru
+    Route::get('/monitoring/teachers', [MonitoringController::class, 'teachers'])
+        ->middleware('role:waka_kurikulum|kepsek')
+        ->name('monitoring.teachers');
+    Route::get('/monitoring/teachers/export', [MonitoringController::class, 'exportTeachers'])
+        ->middleware('role:waka_kurikulum')
+        ->name('monitoring.teachers.export');
+
+    // Permintaan koreksi jurnal oleh guru kepada Waka Kurikulum
     Route::prefix('corrections')->name('corrections.')->group(function (): void {
-        Route::get('/', [CorrectionRequestController::class, 'index'])->name('index');
-        Route::post('/', [CorrectionRequestController::class, 'store'])->name('store');
+        Route::get('/', [CorrectionRequestController::class, 'index'])
+            ->middleware('role:guru|waka_kurikulum|kepsek')
+            ->name('index');
+        Route::post('/', [CorrectionRequestController::class, 'store'])
+            ->middleware('role:guru')
+            ->name('store');
         Route::post('/{correctionRequest}/decide', [CorrectionRequestController::class, 'decide'])
-            ->middleware('role:waka_kepsek|admin')
+            ->middleware('role:waka_kurikulum')
             ->name('decide');
     });
 
-    // Log Pengesahan & Activity Log
+    // Log pengesahan & activity log
     Route::get('/logs', [SignoffLogController::class, 'index'])
-        ->middleware('role:waka_kepsek|admin')
+        ->middleware('role:waka_kurikulum|kepsek|admin')
         ->name('logs.index');
 
-    // Administrasi Master Data & Import Excel
+    // Admin: master data & import Excel
     Route::prefix('admin')->name('admin.')->middleware('role:admin')->group(function (): void {
         Route::get('/academic', [AcademicStructureController::class, 'index'])->name('academic.index');
         Route::post('/academic/years', [AcademicStructureController::class, 'storeAcademicYear'])->name('academic.years.store');
@@ -113,13 +102,7 @@ Route::middleware('auth')->group(function (): void {
 
         Route::get('/class-groups', [ClassGroupController::class, 'index'])->name('class-groups.index');
         Route::post('/class-groups', [ClassGroupController::class, 'store'])->name('class-groups.store');
-        Route::put('/class-groups/{classGroup}', [ClassGroupController::class, 'update'])->name('class-groups.update');
         Route::delete('/class-groups/{classGroup}', [ClassGroupController::class, 'destroy'])->name('class-groups.destroy');
-
-        Route::get('/students', [StudentController::class, 'index'])->name('students.index');
-        Route::post('/students', [StudentController::class, 'store'])->name('students.store');
-        Route::put('/students/{student}', [StudentController::class, 'update'])->name('students.update');
-        Route::delete('/students/{student}', [StudentController::class, 'destroy'])->name('students.destroy');
 
         Route::get('/subjects', [SubjectController::class, 'index'])->name('subjects.index');
         Route::post('/subjects', [SubjectController::class, 'store'])->name('subjects.store');
