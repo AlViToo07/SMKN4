@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Services\RoleSyncService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class TeacherController extends Controller
@@ -28,11 +30,13 @@ class TeacherController extends Controller
 
         $availableUsers = User::query()
             ->whereDoesntHave('teacher')
+            ->whereDoesntHave('roles', fn ($rq) => $rq->where('name', RoleSyncService::ROLE_ADMIN))
             ->orderBy('name')
             ->get();
 
         return view('admin.teachers.index', [
             'teachers' => $teachers,
+            'trashedTeachers' => Teacher::onlyTrashed()->orderBy('name')->get(),
             'availableUsers' => $availableUsers,
             'search' => $search,
         ]);
@@ -51,6 +55,15 @@ class TeacherController extends Controller
         ]);
 
         $userId = $validated['user_id'] ?? null;
+        if ($userId) {
+            $targetUser = User::query()->find($userId);
+            if ($targetUser && $targetUser->hasRole(RoleSyncService::ROLE_ADMIN)) {
+                throw ValidationException::withMessages([
+                    'user_id' => 'Akun dengan peran Admin tidak dapat ditautkan ke profil guru (Pemisahan Peran Pasal I).',
+                ]);
+            }
+        }
+
         if (! $userId && $request->boolean('create_account') && ! empty($validated['email'])) {
             $user = User::query()->create([
                 'name' => $validated['name'],
@@ -84,12 +97,22 @@ class TeacherController extends Controller
             'active' => ['nullable', 'boolean'],
         ]);
 
+        $userId = $validated['user_id'] ?: null;
+        if ($userId) {
+            $targetUser = User::query()->find($userId);
+            if ($targetUser && $targetUser->hasRole(RoleSyncService::ROLE_ADMIN)) {
+                throw ValidationException::withMessages([
+                    'user_id' => 'Akun dengan peran Admin tidak dapat ditautkan ke profil guru (Pemisahan Peran Pasal I).',
+                ]);
+            }
+        }
+
         $teacher->update([
             'employee_no' => $validated['employee_no'],
             'name' => $validated['name'],
             'email' => $validated['email'] ?? null,
             'phone' => $validated['phone'] ?? null,
-            'user_id' => $validated['user_id'] ?: null,
+            'user_id' => $userId,
             'active' => $request->boolean('active'),
         ]);
 
@@ -101,5 +124,13 @@ class TeacherController extends Controller
         $teacher->delete();
 
         return back()->with('success', 'Data guru berhasil dihapus (soft delete).');
+    }
+
+    public function restore(int $teacherId): RedirectResponse
+    {
+        $teacher = Teacher::onlyTrashed()->findOrFail($teacherId);
+        $teacher->restore();
+
+        return back()->with('success', "Data guru {$teacher->name} berhasil dipulihkan.");
     }
 }

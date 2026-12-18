@@ -1,7 +1,7 @@
 @if (session('success') || session('warning') || $errors->any())
     <div class="space-y-3 mb-5" data-toast-stack>
         @if (session('success'))
-            <div role="status" data-toast data-clear-autosave class="ui-fade-in rounded-[12px] border border-ok-700/25 bg-ok-50 px-4 py-3.5 text-[0.9375rem] text-ok-800 flex items-start justify-between gap-3 shadow-[var(--shadow-card)]">
+            <div role="status" data-toast data-toast-autohide data-clear-autosave class="ui-fade-in rounded-[var(--radius-card)] border border-ok-700/25 bg-ok-50 px-4 py-3.5 text-[0.9375rem] text-ok-800 flex items-start justify-between gap-3 shadow-[var(--shadow-card)]">
                 <div class="flex items-start gap-2.5">
                     <x-icon name="check-circle" class="size-5 shrink-0 mt-0.5 text-ok-700" />
                     <span class="font-semibold leading-relaxed">{{ session('success') }}</span>
@@ -13,7 +13,7 @@
         @endif
 
         @if (session('warning'))
-            <div role="alert" data-toast class="ui-fade-in rounded-[12px] border border-warn-600/35 bg-warn-50 px-4 py-3.5 text-[0.9375rem] text-warn-800 flex items-start justify-between gap-3 shadow-[var(--shadow-card)]">
+            <div role="alert" data-toast class="ui-fade-in rounded-[var(--radius-card)] border border-warn-600/35 bg-warn-50 px-4 py-3.5 text-[0.9375rem] text-warn-800 flex items-start justify-between gap-3 shadow-[var(--shadow-card)]">
                 <div class="flex items-start gap-2.5">
                     <x-icon name="warn" class="size-5 shrink-0 mt-0.5 text-warn-700" />
                     <span class="font-semibold leading-relaxed">{{ session('warning') }}</span>
@@ -25,7 +25,7 @@
         @endif
 
         @if ($errors->any())
-            <div role="alert" data-toast class="ui-fade-in rounded-[12px] border border-danger-600/30 bg-danger-50 px-4 py-3.5 text-[0.9375rem] text-danger-800 flex items-start justify-between gap-3 shadow-[var(--shadow-card)]">
+            <div role="alert" data-toast class="ui-fade-in rounded-[var(--radius-card)] border border-danger-600/30 bg-danger-50 px-4 py-3.5 text-[0.9375rem] text-danger-800 flex items-start justify-between gap-3 shadow-[var(--shadow-card)]">
                 <div class="flex items-start gap-2.5">
                     <x-icon name="x-circle" class="size-5 shrink-0 mt-0.5 text-danger-700" />
                     <div>

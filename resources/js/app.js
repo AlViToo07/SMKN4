@@ -19,10 +19,10 @@
     };
 
     const submitVariantClasses = {
-        brand: 'bg-brand-700 hover:bg-brand-800 border-brand-700 text-surface',
-        ok: 'bg-ok-700 hover:bg-ok-800 border-ok-700 text-surface',
-        warn: 'bg-warn-700 hover:bg-warn-800 border-warn-700 text-surface',
-        danger: 'bg-danger-600 hover:bg-danger-700 border-danger-600 text-surface',
+        brand: 'bg-brand-700 hover:bg-brand-800 border-brand-700 text-white',
+        ok: 'bg-ok-700 hover:bg-ok-800 border-ok-700 text-white',
+        warn: 'bg-warn-700 hover:bg-warn-800 border-warn-700 text-white',
+        danger: 'bg-danger-600 hover:bg-danger-700 border-danger-600 text-white',
     };
 
     window.openConfirmModal = function openConfirmModal({
@@ -205,6 +205,15 @@
         if (sidebarToggleLabel) {
             sidebarToggleLabel.textContent = collapsed ? 'Buka menu' : 'Ciutkan menu';
         }
+        document.querySelectorAll('#desktop-sidebar .sidebar-nav-item').forEach((item) => {
+            const tip = item.querySelector('.sidebar-tooltip');
+            const labelText = tip ? tip.textContent.trim() : '';
+            if (collapsed && labelText) {
+                item.setAttribute('title', labelText);
+            } else {
+                item.removeAttribute('title');
+            }
+        });
     };
 
     const toggleSidebarCollapse = () => {
@@ -230,28 +239,53 @@
     });
 
     // ---------------------------------------------------------
-    // 2B. Mobile Navigation Drawer (Focus Trap + ESC + Overlay)
+    // 2B. Mobile Navigation Drawer (Smooth Slide + Focus Trap + ESC)
     // ---------------------------------------------------------
     const drawer = document.getElementById('mobile-nav-drawer');
+    const drawerBackdrop = drawer?.querySelector('.drawer-backdrop');
+    const drawerPanel = drawer?.querySelector('.drawer-panel');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let lastDrawerTrigger = null;
+    let drawerCloseTimer = null;
 
     const toggleDrawer = (open) => {
         if (!drawer) return;
+        clearTimeout(drawerCloseTimer);
         if (open) {
             lastDrawerTrigger = document.activeElement;
+            drawer.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            const reveal = () => {
+                drawerBackdrop?.classList.remove('opacity-0');
+                drawerPanel?.classList.remove('-translate-x-full');
+            };
+            if (reducedMotion) {
+                reveal();
+            } else {
+                requestAnimationFrame(() => requestAnimationFrame(reveal));
+            }
+            const closeBtn = drawer.querySelector('[data-drawer-close]');
+            closeBtn?.focus();
+        } else {
+            drawerBackdrop?.classList.add('opacity-0');
+            drawerPanel?.classList.add('-translate-x-full');
+            document.body.style.overflow = '';
+            const finishClose = () => {
+                drawer.classList.add('hidden');
+                if (lastDrawerTrigger && typeof lastDrawerTrigger.focus === 'function') {
+                    lastDrawerTrigger.focus();
+                    lastDrawerTrigger = null;
+                }
+            };
+            if (reducedMotion || !drawerPanel) {
+                finishClose();
+            } else {
+                drawerCloseTimer = setTimeout(finishClose, 200);
+            }
         }
-        drawer.classList.toggle('hidden', !open);
-        document.body.style.overflow = open ? 'hidden' : '';
         document.querySelectorAll('[data-drawer-open]').forEach((btn) => {
             btn.setAttribute('aria-expanded', open ? 'true' : 'false');
         });
-        if (open) {
-            const closeBtn = drawer.querySelector('[data-drawer-close]');
-            closeBtn?.focus();
-        } else if (lastDrawerTrigger && typeof lastDrawerTrigger.focus === 'function') {
-            lastDrawerTrigger.focus();
-            lastDrawerTrigger = null;
-        }
     };
 
     document.querySelectorAll('[data-drawer-open]').forEach((btn) => {
@@ -323,7 +357,7 @@
             const active = (target === 'large' && isLarge) || (target === 'normal' && !isLarge);
             btn.setAttribute('aria-pressed', active ? 'true' : 'false');
             btn.classList.toggle('bg-brand-700', active);
-            btn.classList.toggle('text-surface', active);
+            btn.classList.toggle('text-white', active);
             btn.classList.toggle('border-brand-700', active);
             btn.classList.toggle('bg-surface', !active);
             btn.classList.toggle('text-n-800', !active);
@@ -345,11 +379,112 @@
     syncTextScaleButtons();
 
     // ---------------------------------------------------------
-    // 3. Toast Dismiss
+    // 2D. Light / Dark Mode Toggle (Navbar Atas, Seluruh Role)
     // ---------------------------------------------------------
+    const syncThemeButtons = () => {
+        const isDark = document.documentElement.classList.contains('dark');
+        document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+            btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+            btn.setAttribute('aria-label', isDark ? 'Beralih ke mode terang' : 'Beralih ke mode gelap');
+            const lightIcon = btn.querySelector('[data-theme-icon-light]');
+            const darkIcon = btn.querySelector('[data-theme-icon-dark]');
+            const label = btn.querySelector('[data-theme-label]');
+            if (lightIcon) lightIcon.classList.toggle('hidden', !isDark);
+            if (darkIcon) darkIcon.classList.toggle('hidden', isDark);
+            if (label) label.textContent = isDark ? 'Terang' : 'Gelap';
+        });
+    };
+
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const nextDark = !document.documentElement.classList.contains('dark');
+            document.documentElement.classList.toggle('dark', nextDark);
+            try {
+                localStorage.setItem('simpj_theme', nextDark ? 'dark' : 'light');
+            } catch {}
+            syncThemeButtons();
+        });
+    });
+    syncThemeButtons();
+
+    // ---------------------------------------------------------
+    // 2E. Login Background Carousel (Otomatis Berganti Tiap 3 Detik)
+    // ---------------------------------------------------------
+    const loginCarousel = document.querySelector('[data-login-carousel]');
+    if (loginCarousel) {
+        const slides = Array.from(loginCarousel.querySelectorAll('[data-carousel-slide]'));
+        const dots = Array.from(document.querySelectorAll('[data-carousel-dot]'));
+        const captionEl = document.querySelector('[data-carousel-caption]');
+        const intervalMs = Number(loginCarousel.getAttribute('data-interval')) || 3000;
+
+        if (slides.length > 1) {
+            let activeIdx = 0;
+            let timerId = null;
+
+            const showSlide = (idx) => {
+                activeIdx = (idx + slides.length) % slides.length;
+                slides.forEach((slide, i) => {
+                    const isActive = i === activeIdx;
+                    slide.classList.toggle('opacity-100', isActive);
+                    slide.classList.toggle('opacity-0', !isActive);
+                });
+                dots.forEach((dot, i) => {
+                    const isActive = i === activeIdx;
+                    dot.setAttribute('aria-current', isActive ? 'true' : 'false');
+                    dot.classList.toggle('w-6', isActive);
+                    dot.classList.toggle('bg-white', isActive);
+                    dot.classList.toggle('w-2.5', !isActive);
+                    dot.classList.toggle('bg-white/50', !isActive);
+                });
+                if (captionEl) {
+                    const activeDot = dots[activeIdx];
+                    const titleText = activeDot?.getAttribute('data-slide-title') || '';
+                    captionEl.textContent = titleText ? `${titleText} (${activeIdx + 1}/${slides.length})` : `Foto ${activeIdx + 1} dari ${slides.length}`;
+                }
+            };
+
+            const startTimer = () => {
+                clearInterval(timerId);
+                timerId = setInterval(() => showSlide(activeIdx + 1), intervalMs);
+            };
+
+            dots.forEach((dot, idx) => {
+                dot.addEventListener('click', () => {
+                    showSlide(idx);
+                    startTimer();
+                });
+            });
+
+            startTimer();
+        }
+    }
+
+    // ---------------------------------------------------------
+    // 3. Toast Dismiss (Animasi Halus + Auto-Dismiss Sukses 5.5 Detik)
+    // ---------------------------------------------------------
+    const dismissToast = (toastEl) => {
+        if (!toastEl || toastEl.dataset.closing === '1') return;
+        toastEl.dataset.closing = '1';
+        if (reducedMotion) {
+            toastEl.remove();
+            return;
+        }
+        toastEl.classList.add('toast-leaving');
+        setTimeout(() => toastEl.remove(), 190);
+    };
+
     document.querySelectorAll('[data-toast-close]').forEach((btn) => {
         btn.addEventListener('click', () => {
-            btn.closest('[data-toast]')?.remove();
+            dismissToast(btn.closest('[data-toast]'));
+        });
+    });
+
+    document.querySelectorAll('[data-toast][data-toast-autohide]').forEach((toastEl) => {
+        let timer = setTimeout(() => dismissToast(toastEl), 5500);
+        toastEl.addEventListener('mouseenter', () => clearTimeout(timer));
+        toastEl.addEventListener('focusin', () => clearTimeout(timer));
+        toastEl.addEventListener('mouseleave', () => {
+            timer = setTimeout(() => dismissToast(toastEl), 3000);
         });
     });
 
@@ -374,11 +509,13 @@
                     document.execCommand('copy');
                     ta.remove();
                 }
+                btn.classList.add('text-ok-700', 'bg-ok-50');
                 if (labelEl) {
-                    labelEl.textContent = 'Tersalin!';
+                    labelEl.textContent = 'Tersalin ✓';
                     setTimeout(() => {
                         labelEl.textContent = origText;
-                    }, 1800);
+                        btn.classList.remove('text-ok-700', 'bg-ok-50');
+                    }, 2000);
                 }
             } catch {
                 // Ignore clipboard errors gracefully
@@ -541,17 +678,53 @@
     });
 
     // ---------------------------------------------------------
-    // 8. Anti-Double-Submit Guard for Standard Forms
+    // 8. Top Progress Bar & Anti-Double-Submit Spinner Guard
     // ---------------------------------------------------------
+    const showTopProgress = () => {
+        if (document.querySelector('.top-nav-progress')) return;
+        const bar = document.createElement('div');
+        bar.className = 'top-nav-progress';
+        bar.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(bar);
+    };
+
+    window.addEventListener('pageshow', () => {
+        document.querySelectorAll('.top-nav-progress').forEach((el) => el.remove());
+        document.querySelectorAll('button[type="submit"][aria-busy="true"]').forEach((btn) => {
+            btn.disabled = false;
+            btn.removeAttribute('aria-busy');
+        });
+    });
+
+    document.addEventListener('click', (e) => {
+        const link = e.target.closest('a[href]');
+        if (!link) return;
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || link.target === '_blank' || link.hasAttribute('download')) return;
+        const href = link.getAttribute('href') || '';
+        if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('javascript:')) return;
+        if (href.includes('/export') || href.includes('/template')) return;
+        showTopProgress();
+    });
+
+    const spinnerMarkup = '<svg class="ui-spinner size-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.5" class="opacity-25"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>';
+
     document.querySelectorAll('form').forEach((form) => {
-        if ((form.method || '').toLowerCase() === 'get') return;
-        form.addEventListener('submit', () => {
+        const method = (form.getAttribute('method') || 'get').toLowerCase();
+        form.addEventListener('submit', (submitEvent) => {
+            if (method === 'get') {
+                showTopProgress();
+                return;
+            }
+            const submitter = submitEvent.submitter;
             const submitButtons = form.querySelectorAll('button[type="submit"]:not([data-no-lock])');
             submitButtons.forEach((btn) => {
                 if (btn.disabled) return;
                 setTimeout(() => {
                     btn.disabled = true;
                     btn.setAttribute('aria-busy', 'true');
+                    if (submitter === btn || submitButtons.length === 1) {
+                        btn.innerHTML = `${spinnerMarkup}<span>Memproses...</span>`;
+                    }
                 }, 0);
             });
         });

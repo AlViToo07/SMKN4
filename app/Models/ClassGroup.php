@@ -17,6 +17,7 @@ class ClassGroup extends Model
     protected $fillable = [
         'program_id',
         'academic_year_id',
+        'homeroom_teacher_id',
         'name',
         'grade',
         'active',
@@ -45,6 +46,11 @@ class ClassGroup extends Model
     public function academicYear(): BelongsTo
     {
         return $this->belongsTo(AcademicYear::class);
+    }
+
+    public function homeroomTeacher(): BelongsTo
+    {
+        return $this->belongsTo(Teacher::class, 'homeroom_teacher_id');
     }
 
     public function schedules(): HasMany

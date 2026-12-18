@@ -54,7 +54,7 @@ class RoleSyncService
             ->whereNull('deleted_at')
             ->first();
 
-        $shouldBeGuru = $teacher && $teacher->active;
+        $shouldBeGuru = $teacher && $teacher->active && ! $user->hasRole(self::ROLE_ADMIN);
 
         if ($shouldBeGuru && ! $user->hasRole(self::ROLE_GURU)) {
             $user->assignRole(self::ROLE_GURU);

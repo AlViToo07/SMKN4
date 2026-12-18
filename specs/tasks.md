@@ -1,7 +1,7 @@
 # Task Breakdown (`tasks`): SIMPJ — Repository Jurnal Pembelajaran SMKN 4
 
-**Tanggal Pembaruan:** 2026-12-09  
-**Referensi Dokumen:** `specs/constitution.md`, `specs/spec.md`, `specs/clarify.md`
+**Tanggal Pembaruan:** 2026-12-16  
+**Referensi Dokumen:** `specs/constitution.md`, `specs/spec.md`, `specs/clarify.md`, Addendum v1.2 (`Perwalian, Kokurikuler & Status Kegiatan`)
 
 Format penugasan: `- [status] Txxx [Prioritas] [Story/Clarification] Deskripsi tugas beserta path file`
 
@@ -61,3 +61,34 @@ Format penugasan: `- [status] Txxx [Prioritas] [Story/Clarification] Deskripsi t
 ### Fase 7: Evolusi Jadwal & Kerapian Dokumentasi (Prioritas P3)
 - [ ] T301 [P3] [OC-01] Evaluasi dan implementasikan mekanisme target beban mengajar mingguan per guru (`teachers.weekly_target_sessions`) apabila sekolah memutuskan melepas ketergantungan pada jadwal blok `schedules`
 - [ ] T302 [P3] [OC-07] Selaraskan `PRD.md` dan `README.md` di root proyek agar merujuk pada `specs/` sebagai sumber kebenaran (*single source of truth*), serta arsipkan dokumen rancangan awal (`erd-jurnal-pembelajaran.md` dan `erd-v2-simpj (1).md`) ke `docs/history/`
+
+---
+
+## Bagian C — Implementasi Addendum v1.2: Perwalian, Kokurikuler & `class_activity`
+
+### Tahap 0: Refactor Polimorfik & Pemusatan Aturan Sesi
+- [x] T401 Buat kontrak `App\Contracts\Signable`, refactor `TeacherJournal`, `SignoffService`, `CorrectionRequestService`, `TeacherJournalController::validationQueue`, dan `SignoffLogController` agar bekerja lintas `document_type`
+- [x] T402 Buat `config/simpj.php` & `App\Support\SessionStatus` untuk memusatkan seluruh aturan status sesi (`held`, `replaced`, `teacher_absent`, dan nantinya `class_activity`), serta pakai di form, service, KPI, dan ekspor
+
+### Tahap 1: Modul Perwalian & Pengulangan Jadwal
+- [x] T403 Buat migration kompatibel MySQL 8.4 & SQLite: `class_groups.homeroom_teacher_id`, `schedules.{kind,recurrence_weeks,anchor_date,replaces_schedule_id}`, `teacher_journals.kind`
+- [x] T404 Seed 3 mata pelajaran `Perwalian` (`group_type = 'pembinaan'`, `program_id = NULL`, tingkat 10/11/12) + contoh jadwal & guru wali pada `SimpjSeeder`
+- [x] T405 Implementasi `Schedule::occursOn(CarbonInterface $date)` dan gunakan pada dashboard guru, form jurnal, `DashboardKpiService`, dan `MonitoringController`
+- [x] T406 Perbarui `ScheduleConflictService` agar sadar pekan (`recurrence_weeks`/`anchor_date`) dan mengecualikan pasangan perwalian pengganti dengan pelajaran yang digantikannya, serta validasi aturan `kind = perwalian` & `replaces_schedule_id`
+- [x] T407 Filter `kind = 'pelajaran'` pada KPI 1–4 dan Monitoring Kinerja Guru (`/monitoring/teachers` & export)
+- [x] T408 Perbarui form Admin Rombel (guru wali) & Jadwal Blok (jenis, pengulangan 2-minggu, anchor_date, pelajaran pengganti, peringatan jadwal perlu ditinjau) + kolom opsional import Excel (`homeroom_employee_no`, `kind`, `recurrence_weeks`, `anchor_date`, `replaces_key`)
+
+### Tahap 2: Status `class_activity` & Kokurikuler Inti
+- [x] T409 Tambahkan status sesi `class_activity` ke `config/simpj.php` & `App\Support\SessionStatus` serta kolom `teacher_journals.cocurricular_session_id` (wajib tautan sesi, tanpa materi/uraian, dikecualikan dari target KPI)
+- [x] T410 Buat migration & model `CocurricularSession` (dengan `SoftDeletes`), `CocurricularSessionClassGroup`, `CocurricularSessionFacilitator`, `CocurricularJournal` (dengan `Signable`), dan daftarkan `cocurricular_journal` di `Relation::morphMap`
+- [x] T411 Implementasi `CocurricularService` & `CocurricularController`: setiap guru (Wali Kelas atau Pendamping/Fasilitator) langsung membuat & mengisi 1 jurnal miliknya (dengan tautan sesi & master kegiatan), `teacher_id` terkunci ke akun login, sah SHA-256, validasi Waka/Kepsek, dan koreksi ke Waka
+- [x] T412 Buat antarmuka kokurikuler (formulir Guru, pantau & validasi Waka/Kepsek) + Admin Master Kegiatan Kokurikuler (`/admin/cocurricular-activities`) + tab Kokurikuler di halaman Jurnal mobile + daftar pelajaran berpotensi tergeser + tautan sesi kokurikuler pada form jurnal pelajaran
+
+### Tahap 3: Pemantauan Terpisah, Export & Filter Antrean
+- [x] T413 Implementasi `/monitoring/perwalian` (+ `/monitoring/perwalian/export`) dan `/monitoring/cocurricular` (+ `/monitoring/cocurricular/export`) beserta kartu ringkasan terpisah di dashboard
+- [x] T414 Perbarui export `/monitoring/teachers/export` agar hanya menghitung `kind = pelajaran` dan menambahkan kolom `Kelas Kegiatan` di akhir Sheet 1 & Sheet 2
+- [x] T415 Tambahkan filter `document_type` (`Pelajaran`, `Perwalian`, `Kokurikuler`) pada antrean validasi & halaman `/logs` serta kartu peringatan pengawasan (termasuk sesi kokurikuler batal yang menaut jurnal `class_activity`)
+- [x] T416 Tambah test lengkap untuk seluruh fitur Tahap 0–3 dan pastikan seluruh suite `php artisan test` & `npm run build` hijau
+
+### Tahap 5: Lanjutan (Backlog Pasca-Uji Coba)
+- [ ] T501 Implementasi `cocurricular_attachments` (disk privat, route unduh berotorisasi, batas 5 file × 5 MB `jpg`/`png`/`pdf`), penandaan massal/otomatis `class_activity`, dan persetujuan kegiatan luar sekolah bila diputuskan sekolah

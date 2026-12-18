@@ -83,4 +83,14 @@ class ImportController extends Controller
             ->route('admin.imports.show', $importBatch)
             ->with('success', 'Batch import dibatalkan tanpa mengubah data master.');
     }
+
+    public function prune(): RedirectResponse
+    {
+        $deleted = ImportBatch::query()
+            ->whereIn('status', [ImportBatch::STATUS_CANCELLED, ImportBatch::STATUS_FAILED])
+            ->where('created_at', '<', now()->subDays(7))
+            ->delete();
+
+        return back()->with('success', "Berhasil membersihkan {$deleted} riwayat batch staging yang dibatalkan/gagal (> 7 hari).");
+    }
 }

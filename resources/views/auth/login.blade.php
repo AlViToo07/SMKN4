@@ -1,16 +1,43 @@
 @extends('layouts.app')
 
-@section('title', 'Masuk SIMPJ')
+@section('title', 'Masuk DigiKBM')
+
+@php($bgList = ($loginBackgrounds ?? collect())->values())
+
+@if ($bgList->isNotEmpty())
+    @section('guest_background')
+        <div id="login-bg-carousel" data-login-carousel data-interval="3000" aria-hidden="true"
+            class="fixed inset-0 z-0 overflow-hidden bg-slate-950 pointer-events-none select-none">
+            @foreach ($bgList as $idx => $bg)
+                <div data-carousel-slide="{{ $idx }}"
+                    class="absolute inset-0 motion-safe:transition-opacity motion-safe:duration-700 ease-in-out {{ $idx === 0 ? 'opacity-100' : 'opacity-0' }}">
+                    <img src="{{ $bg->imageUrl() }}" alt="" class="h-full w-full object-cover object-center">
+                </div>
+            @endforeach
+            {{-- Lapisan gelap lembut agar kartu login & teks tetap kontras tinggi di mode terang maupun gelap --}}
+            <div class="absolute inset-0 bg-slate-950/45 dark:bg-slate-950/70"></div>
+        </div>
+    @endsection
+@endif
 
 @section('content')
 <div class="max-w-md w-full mx-auto">
-    <div class="bg-surface border border-n-200 rounded-[18px] shadow-[var(--shadow-card)] p-6 sm:p-8">
+    <div class="{{ $bgList->isNotEmpty() ? 'bg-surface/95 backdrop-blur-md shadow-[var(--shadow-elevated)]' : 'bg-surface shadow-[var(--shadow-card)]' }} border border-n-200 rounded-[var(--radius-modal)] p-6 sm:p-8">
+        <div class="flex items-center gap-3.5 pb-5">
+            <img src="{{ asset('images/logo-smkn4.png') }}" alt="Logo SMK Negeri 4 Malang" width="48" height="64" class="h-16 w-auto max-w-12 object-contain shrink-0">
+            <div class="leading-tight">
+                <div class="font-display text-lg font-bold text-n-900">DigiKBM</div>
+                <div class="text-sm text-n-600">Digitalisasi Kegiatan Belajar Mengajar</div>
+            </div>
+        </div>
+        <div class="brand-strip mb-6" aria-hidden="true"><span></span><span></span><span></span></div>
+
         <div class="space-y-2">
             <div class="inline-flex items-center gap-2 rounded-full bg-brand-50 border border-brand-200 px-3.5 py-1 text-sm font-semibold text-brand-900">
                 <x-icon name="book" class="size-4 text-brand-700" />
                 <span>Buku Log Pembelajaran Digital</span>
             </div>
-            <h1 class="text-[1.75rem] sm:text-[2rem] font-bold text-n-900 leading-tight tracking-tight pt-1">Masuk ke SIMPJ SMKN 4</h1>
+            <h1 class="text-[1.75rem] sm:text-[2rem] font-bold text-n-900 leading-tight tracking-tight pt-1">Masuk ke DigiKBM</h1>
             <p class="text-base text-n-600 leading-relaxed">
                 Khusus Guru, Waka Kurikulum, Kepala Sekolah, dan Administrator untuk pengisian serta pemantauan jurnal pembelajaran.
             </p>
@@ -49,12 +76,12 @@
             </div>
 
             <x-button type="submit" variant="primary" class="w-full" icon="lock">
-                Masuk ke SIMPJ
+                Masuk ke DigiKBM
             </x-button>
         </form>
 
         <p class="mt-5 text-sm text-n-600 leading-relaxed">
-            Jika akun Anda berstatus nonaktif atau belum terhubung ke data guru, silakan hubungi Administrator sekolah.
+            Lupa kata sandi atau akun berstatus nonaktif/belum terhubung? Silakan hubungi <strong>Administrator sekolah</strong> untuk reset kata sandi atau aktivasi akun.
         </p>
 
         @if (app()->environment('local'))
@@ -72,5 +99,23 @@
             </details>
         @endif
     </div>
+
+    @if ($bgList->count() > 1)
+        <div class="mt-4 flex flex-col items-center gap-2 text-center" aria-label="Indikator galeri latar halaman masuk">
+            <div class="inline-flex items-center gap-2 rounded-full bg-slate-950/75 backdrop-blur-sm px-3.5 py-2 border border-white/15">
+                @foreach ($bgList as $idx => $bg)
+                    <button type="button"
+                        data-carousel-dot="{{ $idx }}"
+                        data-slide-title="{{ $bg->title ?: '' }}"
+                        aria-label="Tampilkan latar {{ $idx + 1 }}"
+                        aria-current="{{ $idx === 0 ? 'true' : 'false' }}"
+                        class="h-2.5 rounded-full transition-all duration-300 cursor-pointer {{ $idx === 0 ? 'w-6 bg-white' : 'w-2.5 bg-white/50 hover:bg-white/80' }}"></button>
+                @endforeach
+            </div>
+            <span data-carousel-caption class="text-xs font-medium text-white drop-shadow-sm">
+                {{ $bgList->first()?->title ? $bgList->first()->title . ' (1/' . $bgList->count() . ')' : 'Foto 1 dari ' . $bgList->count() }}
+            </span>
+        </div>
+    @endif
 </div>
 @endsection

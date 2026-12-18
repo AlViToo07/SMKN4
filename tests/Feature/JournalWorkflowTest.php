@@ -107,4 +107,124 @@ class JournalWorkflowTest extends TestCase
 
         $this->assertSame(TeacherJournal::STATUS_RETURNED, $journal->fresh()->status);
     }
+
+    public function test_standalone_overlap_rejected_archive_and_waka_mark_absent_work(): void
+    {
+        $this->seed(\Database\Seeders\SimpjSeeder::class);
+
+        $waka = User::where('email', 'waka@smkn4.sch.id')->firstOrFail();
+        $kepsek = User::where('email', 'kepsek@smkn4.sch.id')->firstOrFail();
+        $budi = User::where('email', 'budi@smkn4.sch.id')->firstOrFail();
+        $siti = User::where('email', 'siti@smkn4.sch.id')->firstOrFail();
+        $admin = User::where('email', 'admin@smkn4.sch.id')->firstOrFail();
+
+        $cg = \App\Models\ClassGroup::firstOrFail();
+        $sub = \App\Models\Subject::firstOrFail();
+        $monday = Carbon::parse('2026-07-20'); // Senin
+
+        // T101: Jurnal mandiri pertama Jam 4-5 (09:30-11:00) berhasil
+        $this->actingAs($budi)->post('/journals', [
+            'date' => $monday->toDateString(),
+            'class_group_id' => $cg->id,
+            'subject_id' => $sub->id,
+            'period_start' => 4,
+            'period_end' => 5,
+            'starts_at' => '09:30',
+            'ends_at' => '11:00',
+            'session_status' => 'held',
+            'topic' => 'Bab 1 Mikrometer',
+            'activity' => 'Praktik mengukur baut presisi',
+        ])->assertRedirect();
+
+        // Jurnal mandiri kedua pada jam yang beririsan (Jam 5-6) ditolak
+        $this->actingAs($budi)->post('/journals', [
+            'date' => $monday->toDateString(),
+            'class_group_id' => $cg->id,
+            'subject_id' => $sub->id,
+            'period_start' => 5,
+            'period_end' => 6,
+            'starts_at' => '10:30',
+            'ends_at' => '12:00',
+            'session_status' => 'held',
+            'topic' => 'Irisan Ditolak',
+            'activity' => 'Harus ditolak sistem',
+        ])->assertSessionHasErrors('period_start');
+
+        // Jurnal di jam tidak beririsan (Jam 7-8, 13:00-14:30) diterima
+        $this->actingAs($budi)->post('/journals', [
+            'date' => $monday->toDateString(),
+            'class_group_id' => $cg->id,
+            'subject_id' => $sub->id,
+            'period_start' => 7,
+            'period_end' => 8,
+            'starts_at' => '13:00',
+            'ends_at' => '14:30',
+            'session_status' => 'held',
+            'topic' => 'Bab 2 Jangka Sorong',
+            'activity' => 'Latihan kalibrasi jangka sorong',
+        ])->assertRedirect();
+
+        // T102-T103: Arsip jurnal (guru hanya lihat miliknya; waka/kepsek lihat semua; export hanya waka)
+        $this->actingAs($siti)->post('/journals', [
+            'date' => $monday->toDateString(),
+            'class_group_id' => $cg->id,
+            'subject_id' => $sub->id,
+            'period_start' => 7,
+            'period_end' => 8,
+            'starts_at' => '13:00',
+            'ends_at' => '14:30',
+            'session_status' => 'held',
+            'topic' => 'Materi Khusus Siti',
+            'activity' => 'Kegiatan Siti',
+        ])->assertRedirect();
+
+        $this->actingAs($budi)->get('/journals/archive?q=Mikrometer')
+            ->assertOk()
+            ->assertSee('Bab 1 Mikrometer')
+            ->assertDontSee('Materi Khusus Siti');
+
+        $this->actingAs($waka)->get('/journals/archive?q=Siti')
+            ->assertOk()
+            ->assertSee('Materi Khusus Siti');
+
+        $this->actingAs($admin)->get('/journals/archive')->assertForbidden();
+        $this->actingAs($kepsek)->get('/journals/archive/export')->assertForbidden();
+        $this->actingAs($budi)->get('/journals/archive/export')->assertForbidden();
+        $export = $this->actingAs($waka)->get('/journals/archive/export');
+        $export->assertOk();
+        $this->assertStringStartsWith('PK', $export->streamedContent());
+
+        // T204: Waka Kurikulum menandai jadwal kosong sebagai Guru Berhalangan
+        $emptySchedule = \App\Models\Schedule::whereNotNull('teacher_id')
+            ->where('day_of_week', 2) // Selasa
+            ->firstOrFail();
+        $tuesday = Carbon::parse('2026-07-21');
+
+        $this->actingAs($kepsek)->post('/journals/mark-absent', [
+            'schedule_id' => $emptySchedule->id,
+            'date' => $tuesday->toDateString(),
+            'absence_reason' => 'sakit',
+        ])->assertForbidden();
+
+        $this->actingAs($waka)->post('/journals/mark-absent', [
+            'schedule_id' => $emptySchedule->id,
+            'date' => $tuesday->toDateString(),
+            'absence_reason' => 'sakit',
+            'note' => 'Dirawat di RS',
+        ])->assertRedirect()->assertSessionHas('success');
+
+        $absentJournal = TeacherJournal::query()
+            ->where('schedule_id', $emptySchedule->id)
+            ->whereDate('date', $tuesday->toDateString())
+            ->firstOrFail();
+
+        $this->assertSame(TeacherJournal::SESSION_TEACHER_ABSENT, $absentJournal->session_status);
+        $this->assertSame('sakit', $absentJournal->absence_reason);
+        $this->assertSame(TeacherJournal::STATUS_VALIDATED, $absentJournal->status);
+
+        // Validasi antrean berbasis UNION ALL berjalan bersih untuk monitor
+        $this->actingAs($waka)->get('/journals/validation?status=all&q=Mikrometer')
+            ->assertOk()
+            ->assertSee('Bab 1 Mikrometer');
+    }
 }

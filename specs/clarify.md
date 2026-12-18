@@ -1,7 +1,7 @@
 # Clarifications Log (`clarify`): SIMPJ — Repository Jurnal Pembelajaran SMKN 4
 
-**Tanggal Pembaruan:** 2026-12-09  
-**Tujuan:** Mendokumentasikan seluruh klarifikasi konsep yang telah dikunci selama evolusi proyek (dari ERD v2 awal ke konsep *Archive Repository Jurnal Pembelajaran*), sekaligus merumuskan pertanyaan terbuka (*Open Clarifications*) untuk iterasi berikutnya.
+**Tanggal Pembaruan:** 2026-12-16  
+**Tujuan:** Mendokumentasikan seluruh klarifikasi konsep yang telah dikunci selama evolusi proyek (dari ERD v2 awal, konsep *Archive Repository Jurnal Pembelajaran*, hingga Addendum v1.2 Perwalian, Kokurikuler, dan status `class_activity`), sekaligus merumuskan pertanyaan terbuka (*Open Clarifications*) untuk iterasi berikutnya.
 
 ---
 
@@ -19,6 +19,12 @@
 | **CL-08** | Siapa yang memiliki akses fitur Export Excel pada Monitoring Kinerja Guru? | Khusus **`waka_kurikulum`** pada halaman `/monitoring/teachers`. | Route `GET /monitoring/teachers/export` dilindungi `role:waka_kurikulum` dan menghasilkan workbook `.xlsx` 2 sheet (*Rekap Kinerja Guru* + *Rincian Jurnal*). |
 | **CL-09** | Mengapa akun guru hasil *seeding* sempat berstatus `tanpa peran`? | Trait `WithoutModelEvents` pada `DatabaseSeeder` menahan eksekusi `TeacherObserver` saat `db:seed`. | `WithoutModelEvents` dihapus dari `DatabaseSeeder.php` dan `SimpjSeeder.php` memanggil `RoleSyncService::syncUserAutoRoles()` secara eksplisit. |
 | **CL-10** | Bagaimana mencegah duplikasi mata pelajaran umum (`program_id = NULL`) di MySQL & SQLite? | Menggunakan kolom *virtual generated* `program_key = COALESCE(program_id, 0)` dengan indeks unik `(name, program_key, grade)`. | Kompatibel penuh dengan constraint `ON DELETE SET NULL` pada MySQL 8.4 maupun SQLite 3.40+. |
+| **CL-11** | Bagaimana posisi Guru Wali (`homeroom_teacher_id`) dan Fasilitator dalam sistem peran? | **Tidak ada peran baru.** Tetap 4 peran (`admin`, `guru`, `waka_kurikulum`, `kepsek`). Guru wali hanya atribut data `class_groups.homeroom_teacher_id`; fasilitator adalah penugasan per sesi kokurikuler. | Menjaga Pasal I & IV konstitusi tanpa menghidupkan peran `wali_kelas` maupun `fasilitator`. |
+| **CL-12** | Bagaimana pola jadwal Perwalian: slot sendiri atau menggantikan pelajaran? | **Keduanya didukung.** Admin memilih saat membuat jadwal `kind = perwalian` (`recurrence_weeks = 2`, `anchor_date`): slot terpisah atau mengisi `replaces_schedule_id` dengan rentang jam **sama persis** dengan pelajaran yang digantikan. | `Schedule::occursOn(date)` menonaktifkan target pelajaran terganti pada pekan perwalian; `ScheduleConflictService` sadar pekan & mengecualikan pasangan pengganti. |
+| **CL-13** | Siapa yang membuat & mengisi formulir kegiatan kokurikuler di luar kelas? | **Setiap guru** yang berperan sebagai **Guru Wali Kelas atau Pendamping / Fasilitator** langsung membuat & mengisi **1 jurnal miliknya masing-masing** (`/cocurricular/create`). **Waka Kurikulum & Kepsek memantau dan memvalidasi**; **Admin mengatur Master Kegiatan Kokurikuler** (`/admin/cocurricular-activities`) dan Guru Wali Rombel. | Menjaga Pasal I & II: `guru` mengisi atas akunnya sendiri (`teacher_id` terkunci, `facilitator_role` `wali_kelas`/`pendamping`), Waka/Kepsek read-only + validasi, Admin hanya master data. |
+| **CL-14** | Apakah Perwalian dan Kokurikuler masuk ke KPI 1–4 & Monitoring Kinerja Guru reguler? | **Tidak.** KPI 1–4 dan `/monitoring/teachers` hanya menghitung jurnal `kind = pelajaran`. Perwalian (`/monitoring/perwalian`) dan Kokurikuler (`/monitoring/cocurricular`) memiliki pemantauan & export Excel terpisah. | Menjaga definisi KPI baseline; export lama `/monitoring/teachers/export` hanya ditambah kolom `Kelas Kegiatan` di akhir Sheet 1 & 2. |
+| **CL-15** | Bagaimana perlakuan pelajaran reguler yang tergeser oleh kegiatan kokurikuler? | Menggunakan status sesi baru **`class_activity`** (*Kelas Mengikuti Kegiatan*) yang ditandai sendiri oleh **guru pemilik jadwal** dengan **tautan sesi kokurikuler wajib**, dan **dikecualikan dari target KPI**. | Guru tidak terhitung mangkir/belum mengisi, namun arsip dan bukti validasi tetap tercatat. |
+| **CL-16** | Bagaimana agar aturan `class_activity` mudah diubah pada pembaruan berikutnya? | Seluruh perilaku status sesi (`label`, `requires_reason`, `requires_topic_and_activity`, `requires_session_link`, `counts_as_target`, `counts_as_teaching`) dipusatkan pada satu kelas **`App\Support\SessionStatus`** dan **`config/simpj.php`**. | Perubahan aturan di masa depan (mis. penandaan massal/otomatis atau wajib/tidaknya tautan sesi) cukup diubah di satu tempat. |
 
 ---
 
@@ -62,3 +68,23 @@ Berikut hal-hal yang perlu diklarifikasi sebelum pengembangan tahap berikutnya:
 - **Konteks:** File `PRD.md`, `erd-v2-simpj (1).md`, dan `erd-jurnal-pembelajaran.md` di root repository masih memuat rancangan lama yang menyertakan absensi siswa, tabel `students`, dan role `wali_kelas`/`waka_kepsek`.
 - **Pertanyaan:** Apakah dokumen lama tersebut ingin disimpan sebagai arsip histori perubahan desain (dipindahkan ke `docs/history/`), atau `PRD.md` diperbarui mengikuti `specs/spec.md`?
 - **Rekomendasi Default:** Perbarui `PRD.md` agar merujuk ke `specs/` dan pindahkan dokumen ERD v1/v2 lama ke `docs/history/` agar tidak membingungkan pengembang baru.
+
+### OC-08 — Pelaksanaan Kokurikuler pada Akhir Pekan atau Hari Libur (Addendum Bagian 10 #1)
+- **Konteks:** Pada kalender akademik reguler, akhir pekan (Sabtu–Minggu) dan tanggal pada `holidays` diblokir untuk KBM reguler. Namun kegiatan kokurikuler (seperti outing atau lomba/pembinaan sekolah) dapat beririsan dengan hari bertipe `kegiatan` pada `holidays` atau berpotensi di akhir pekan.
+- **Pertanyaan:** Apakah sesi kokurikuler diizinkan pada akhir pekan atau pada tanggal libur?
+- **Rekomendasi Default (MVP):** Hanya diizinkan pada hari kerja **Senin–Jumat**, ditolak pada akhir pekan dan hari libur (`libur`/`ujian`), **kecuali** tanggal pada `holidays` bertipe **`kegiatan`**.
+
+### OC-09 — Persetujuan Pra-Pelaksanaan Kegiatan Luar Sekolah (Addendum Bagian 10 #2)
+- **Konteks:** Sesi kokurikuler mendukung jenis `dalam_sekolah` dan `luar_sekolah` yang direncanakan oleh `waka_kurikulum`.
+- **Pertanyaan:** Apakah kegiatan `luar_sekolah` memerlukan alur persetujuan (approval) Waka/Kepsek sebelum tanggal keberangkatan?
+- **Rekomendasi Default (MVP):** **Tidak ada** alur pra-persetujuan pada MVP karena perencana sesi sudah berasal dari `waka_kurikulum` (dapat ditambahkan pada Tahap 5 jika diperlukan Kepsek).
+
+### OC-10 — Lampiran Foto Dokumentasi Kokurikuler & Masa Simpan (Addendum Bagian 10 #3)
+- **Konteks:** Foto dokumentasi kokurikuler yang menampilkan siswa di bawah umur merupakan data pribadi menurut UU Perlindungan Data Pribadi (UU PDP).
+- **Pertanyaan:** Apakah foto dokumentasi kokurikuler bersifat wajib atau opsional, dan berapa lama retensi penyimpanannya?
+- **Rekomendasi Default (MVP):** **Opsional** dan dijadwalkan pada **Tahap 5 (Lanjutan)** melalui tabel `cocurricular_attachments` di disk privat (`jpg`/`png`/`pdf`, maksimal 5 berkas × 5 MB, akses via route berotorisasi).
+
+### OC-11 — Penandatanganan Jurnal Kokurikuler oleh Fasilitator Pendamping (Addendum Bagian 10 #4)
+- **Konteks:** Setiap sesi kokurikuler memiliki tepat 1 fasilitator `utama` dan 0 atau lebih fasilitator `pendamping`.
+- **Pertanyaan:** Apakah lebih dari satu fasilitator perlu menandatangani jurnal kokurikuler secara paralel?
+- **Rekomendasi Default (MVP):** **Hanya fasilitator utama** yang membuat, mengubah, mengesahkan, dan mengajukan koreksi jurnal kokurikuler; fasilitator pendamping memiliki akses **hanya-baca**.

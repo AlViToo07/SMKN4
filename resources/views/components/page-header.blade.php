@@ -13,11 +13,11 @@
                 <x-icon name="chev-left" class="size-4" />
                 <span>{{ $backLabel }}</span>
             </a>
-        @elseif ($breadcrumb)
+        @elseif ($breadcrumb || ! request()->routeIs('login'))
             <nav aria-label="Posisi halaman" class="text-sm font-medium text-n-600 flex items-center gap-1.5">
                 <a href="{{ route('dashboard') }}" class="hover:text-brand-700 hover:underline">Beranda</a>
                 <span aria-hidden="true">/</span>
-                <span class="text-n-900 font-semibold">{{ $breadcrumb }}</span>
+                <span class="text-brand-800 font-semibold">{{ $breadcrumb ?? (request()->routeIs('dashboard') ? 'Dashboard' : $title) }}</span>
             </nav>
         @endif
 

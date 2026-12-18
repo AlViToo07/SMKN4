@@ -14,7 +14,7 @@ class Subject extends Model
 {
     use HasFactory, LogsActivity, SoftDeletes;
 
-    public const GROUP_TYPES = ['umum', 'kejuruan', 'pilihan', 'mulok'];
+    public const GROUP_TYPES = ['umum', 'kejuruan', 'pilihan', 'mulok', 'pembinaan'];
 
     protected $fillable = [
         'program_id',

@@ -16,29 +16,41 @@ class CorrectionRequestController extends Controller
         $user = $request->user();
         $canViewAll = $user->hasAnyRole(RoleSyncService::MONITOR_ROLES);
         $canDecide = $user->hasRole(RoleSyncService::ROLE_WAKA_KURIKULUM);
+        $statusFilter = trim((string) $request->query('status', 'all'));
+        $search = trim((string) $request->query('q', ''));
 
         $requests = CorrectionRequest::query()
             ->when(! $canViewAll, fn ($q) => $q->where('requested_by', $user->id))
+            ->when(in_array($statusFilter, ['pending', 'approved', 'rejected'], true), fn ($q) => $q->where('status', $statusFilter))
+            ->when($search !== '', fn ($q) => $q->where(function ($sub) use ($search): void {
+                $sub->where('reason', 'like', "%{$search}%")
+                    ->orWhereHas('requester', fn ($r) => $r->where('name', 'like', "%{$search}%"));
+            }))
             ->with(['requester', 'decider', 'document'])
             ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
             ->orderByDesc('created_at')
-            ->paginate(20);
+            ->paginate(20)
+            ->withQueryString();
 
         return view('corrections.index', [
             'requests' => $requests,
             'canDecide' => $canDecide,
+            'statusFilter' => $statusFilter,
+            'search' => $search,
         ]);
     }
 
     public function store(Request $request, CorrectionRequestService $service): RedirectResponse
     {
+        $supportedTypes = array_keys(config('simpj.document_types', ['teacher_journal' => 'Jurnal Pembelajaran']));
         $validated = $request->validate([
-            'document_type' => ['required', 'in:teacher_journal'],
+            'document_type' => ['required', 'in:' . implode(',', $supportedTypes)],
             'document_id' => ['required', 'integer'],
             'reason' => ['required', 'string', 'max:2000'],
         ]);
 
-        $service->submit(
+        $service->submitDocument(
+            $validated['document_type'],
             (int) $validated['document_id'],
             $request->user(),
             $validated['reason']

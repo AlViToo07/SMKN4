@@ -6,7 +6,10 @@
 @php
     $startManual = old('schedule_id') === '' || (old('class_group_id') && ! old('schedule_id'));
     $hasOptionalValues = filled(old('method')) || filled(old('objective')) || filled(old('resources')) || filled(old('notes'));
-    $isAbsentInitial = old('session_status') === 'teacher_absent' || filled(old('absence_reason')) || $errors->has('absence_reason');
+    $initialSession = old('session_status', 'held');
+    $isAbsentInitial = \App\Support\SessionStatus::requiresReason($initialSession) || filled(old('absence_reason')) || $errors->has('absence_reason');
+    $isActivityInitial = \App\Support\SessionStatus::requiresSessionLink($initialSession) || filled(old('cocurricular_session_id')) || $errors->has('cocurricular_session_id');
+    $sessionClientRules = \App\Support\SessionStatus::clientRules();
 @endphp
 
 <div class="max-w-3xl mx-auto pb-28 md:pb-12">
@@ -27,7 +30,7 @@
         <input type="hidden" id="submit_action" name="submit_action" value="draft">
 
         {{-- Bagian 1: Jadwal & Identitas --}}
-        <x-card title="1. Jadwal &amp; Identitas Pelaksana">
+        <x-card title="1. Jadwal & Identitas Pelaksana">
             <div class="space-y-5">
                 <div class="space-y-2">
                     <span class="block text-[0.9375rem] font-semibold text-n-800">Pilih Cara Pengisian</span>
@@ -58,7 +61,7 @@
                                         data-send="{{ substr($sch->ends_at, 0, 5) }}"
                                         data-room="{{ $sch->room }}"
                                         @selected(old('schedule_id') == $sch->id)>
-                                        {{ $sch->dayName() }} · {{ $sch->periodLabel() }} · {{ $sch->classGroup->name }} — {{ $sch->subject->name }}{{ $sch->teacher_id ? '' : ' (Tanpa Guru)' }}
+                                        {{ $sch->isPerwalian() ? '[Perwalian] ' : '' }}{{ $sch->dayName() }} · {{ $sch->periodLabel() }} · {{ $sch->classGroup->name }} — {{ $sch->subject->name }}{{ $sch->teacher_id ? '' : ' (Tanpa Guru)' }}
                                     </option>
                                 @endforeach
                             </x-select>
@@ -124,7 +127,7 @@
         </x-card>
 
         {{-- Bagian 2: Pelaksanaan & Materi (Satu kolom lega untuk pengisian di ponsel) --}}
-        <x-card title="2. Status Sesi &amp; Catatan Pembelajaran">
+        <x-card title="2. Status Sesi & Catatan Pembelajaran">
             <div class="space-y-5">
                 <x-field label="Status Sesi Pembelajaran" for="session_status" name="session_status" :required="true">
                     <x-select id="session_status" name="session_status">
@@ -145,15 +148,37 @@
                     </x-field>
                 </div>
 
+                <div id="cocurricular-session-wrap" class="{{ $isActivityInitial ? '' : 'hidden' }} rounded-[12px] border border-brand-200 bg-brand-50/70 p-4 space-y-2">
+                    <x-field label="Tautan Sesi Kokurikuler" for="cocurricular_session_id" name="cocurricular_session_id" :required="true" hint="Pilih sesi kokurikuler pada tanggal, rombel, dan jam yang beririsan. Materi & uraian tidak wajib diisi.">
+                        <x-select id="cocurricular_session_id" name="cocurricular_session_id">
+                            <option value="">-- Pilih Sesi Kokurikuler --</option>
+                            @foreach (($cocurricularSessions ?? collect()) as $cs)
+                                <option value="{{ $cs->id }}"
+                                    data-date="{{ $cs->date->toDateString() }}"
+                                    data-cgs="{{ $cs->classGroupEntries->pluck('class_group_id')->implode(',') }}"
+                                    data-start="{{ substr((string) $cs->starts_at, 0, 5) }}"
+                                    data-end="{{ substr((string) $cs->ends_at, 0, 5) }}"
+                                    @selected(old('cocurricular_session_id') == $cs->id)>
+                                    {{ $cs->date->format('d/m/Y') }} ({{ substr((string) $cs->starts_at, 0, 5) }}–{{ substr((string) $cs->ends_at, 0, 5) }}) · {{ $cs->title }}
+                                </option>
+                            @endforeach
+                        </x-select>
+                    </x-field>
+                </div>
+
+                <div id="topic-activity-hint" class="{{ $isActivityInitial ? '' : 'hidden' }} text-sm font-medium text-brand-800">
+                    Untuk status Kelas Mengikuti Kegiatan, materi &amp; uraian kegiatan bersifat opsional.
+                </div>
+
                 <x-field label="Ruang / Bengkel / Lab Aktual" for="room" name="room" :optional="true" hint="Contoh: Lab Komputer 1 atau Bengkel TM 1.">
                     <x-input id="room" name="room" value="{{ old('room') }}" placeholder="Contoh: Lab Komputer 1" />
                 </x-field>
 
-                <x-field label="Materi / Topik Pembelajaran" for="topic" name="topic" :required="true" hint="Tuliskan pokok bahasan atau kompetensi yang diajarkan hari ini.">
-                    <x-input id="topic" name="topic" value="{{ old('topic') }}" placeholder="Contoh: Pengukuran Mikrometer &amp; Jangka Sorong" />
+                <x-field label="Materi / Topik Pembelajaran" for="topic" name="topic" :optional="$isActivityInitial" hint="Tuliskan pokok bahasan atau kompetensi yang diajarkan hari ini.">
+                    <x-input id="topic" name="topic" value="{{ old('topic') }}" placeholder="Contoh: Pengukuran Mikrometer & Jangka Sorong" />
                 </x-field>
 
-                <x-field label="Uraian Kegiatan Pembelajaran" for="activity" name="activity" :required="true" hint="Jelaskan singkat jalannya kegiatan atau praktik yang berlangsung di kelas/bengkel.">
+                <x-field label="Uraian Kegiatan Pembelajaran" for="activity" name="activity" :optional="$isActivityInitial" hint="Jelaskan singkat jalannya kegiatan atau praktik yang berlangsung di kelas/bengkel.">
                     <x-textarea id="activity" name="activity" rows="4" placeholder="Contoh: Pembukaan, demonstrasi penggunaan alat ukur, lalu praktik kerja kelompok...">{{ old('activity') }}</x-textarea>
                 </x-field>
 
@@ -169,7 +194,7 @@
                         </x-field>
 
                         <x-field label="Media / Sumber Belajar" for="resources" name="resources" :optional="true" hint="Contoh: Jobsheet, Modul Ajar, LCD Proyektor.">
-                            <x-input id="resources" name="resources" value="{{ old('resources') }}" placeholder="Contoh: Modul Ajar &amp; Alat Praktik" />
+                            <x-input id="resources" name="resources" value="{{ old('resources') }}" placeholder="Contoh: Modul Ajar & Alat Praktik" />
                         </x-field>
 
                         <x-field label="Tujuan Pembelajaran" for="objective" name="objective" :optional="true">
@@ -185,7 +210,7 @@
         </x-card>
 
         {{-- Bar Aksi Lengket di Bawah (Target sentuh >= 48px, jarak aman anti salah tekan) --}}
-        <div class="sticky bottom-16 md:bottom-0 z-20 rounded-[14px] border border-n-200 bg-surface/95 backdrop-blur-sm px-4 py-3.5 shadow-[var(--shadow-elevated)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="sticky bottom-16 md:bottom-0 z-20 rounded-[var(--radius-card)] border border-n-200 bg-surface/95 backdrop-blur-sm px-4 py-3.5 shadow-[var(--shadow-elevated)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center gap-2 text-sm text-n-600">
                 <x-icon name="save" class="size-4.5 text-n-600 shrink-0" />
                 <span data-autosave-status>Ketik untuk menyimpan cadangan draf lokal otomatis</span>
@@ -222,6 +247,9 @@
         const modeBtns = document.querySelectorAll('[data-entry-mode]');
         const sessionSelect = document.getElementById('session_status');
         const absenceWrap = document.getElementById('absence-reason-wrap');
+        const cocurWrap = document.getElementById('cocurricular-session-wrap');
+        const topicActivityHint = document.getElementById('topic-activity-hint');
+        const sessionRules = @json($sessionClientRules);
 
         let currentMode = @json($startManual) ? 'manual' : 'schedule';
 
@@ -259,8 +287,11 @@
         }
 
         function syncAbsenceVisibility() {
-            if (!sessionSelect || !absenceWrap) return;
-            absenceWrap.classList.toggle('hidden', sessionSelect.value !== 'teacher_absent');
+            if (!sessionSelect) return;
+            const rule = sessionRules[sessionSelect.value] || {};
+            if (absenceWrap) absenceWrap.classList.toggle('hidden', !rule.requires_reason);
+            if (cocurWrap) cocurWrap.classList.toggle('hidden', !rule.requires_session_link);
+            if (topicActivityHint) topicActivityHint.classList.toggle('hidden', !!rule.requires_topic_and_activity || !!rule.requires_reason);
         }
 
         modeBtns.forEach((btn) => {

@@ -3,11 +3,14 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Akses Dibatasi (403) — SIMPJ SMKN 4</title>
+    <title>Akses Dibatasi (403) — DigiKBM</title>
     <script>
         try {
             if (localStorage.getItem('simpj_text_scale') === 'large') {
                 document.documentElement.classList.add('text-scale-large');
+            }
+            if (localStorage.getItem('simpj_theme') === 'dark') {
+                document.documentElement.classList.add('dark');
             }
         } catch (e) {}
     </script>
@@ -19,11 +22,22 @@
             <x-icon name="lock" class="size-8" />
         </div>
 
+        @php
+            $rawMsg = trim((string) ($exception?->getMessage() ?? ''));
+            $isEnglishRoleMsg = $rawMsg === ''
+                || str_starts_with($rawMsg, 'User does not')
+                || str_starts_with($rawMsg, 'User is not')
+                || $rawMsg === 'This action is unauthorized.';
+            $friendlyMsg = $isEnglishRoleMsg
+                ? 'Akun Anda tidak memiliki peran yang berwenang untuk membuka halaman ini. DigiKBM memisahkan kewenangan antara Guru, Waka Kurikulum, Kepala Sekolah, dan Administrator demi menjaga integritas arsip jurnal.'
+                : $rawMsg;
+        @endphp
+
         <div class="space-y-2.5">
             <div class="text-sm font-bold text-n-600">Kode 403 &bull; Akses Dibatasi</div>
             <h1 class="text-[1.75rem] font-bold text-n-900 leading-tight">Halaman Ini Tidak Tersedia untuk Peran Anda</h1>
             <p class="text-base text-n-700 leading-relaxed">
-                {{ $exception?->getMessage() ?: 'SIMPJ memisahkan kewenangan antara Guru, Waka Kurikulum, Kepala Sekolah, dan Administrator demi menjaga integritas arsip jurnal.' }}
+                {{ $friendlyMsg }}
             </p>
         </div>
 

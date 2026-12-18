@@ -37,7 +37,7 @@
                             <span class="text-sm text-n-600">({{ $roleText }})</span>
                         </div>
                         <time class="text-sm text-n-600 font-mono num-tabular" datetime="{{ $log->created_at?->toIso8601String() }}">
-                            {{ $log->created_at?->format('d M Y H:i') }}
+                            {{ $log->created_at?->translatedFormat('d M Y H:i') }} WIB
                         </time>
                     </div>
 

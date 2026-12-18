@@ -28,9 +28,18 @@
     </x-slot:actions>
 </x-page-header>
 
+@hasanyrole('guru|waka_kurikulum|kepsek')
+    <div class="mb-5">
+        <x-tabs :items="[
+            ['key' => 'reguler', 'label' => 'Pelajaran & Perwalian', 'href' => route('journals.index', ['date' => $date->toDateString()])],
+            ['key' => 'kokurikuler', 'label' => 'Kegiatan Kokurikuler', 'href' => route('cocurricular.index')],
+        ]" active="reguler" />
+    </div>
+@endhasanyrole
+
 <x-filter-bar>
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <form method="GET" action="{{ route('journals.index') }}" class="flex flex-wrap items-center gap-3">
+    <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <form method="GET" action="{{ route('journals.index') }}" class="flex flex-wrap items-center gap-2.5">
             @if ($canMonitorAll)
                 <label for="scope-select" class="sr-only">Cakupan jadwal</label>
                 <x-select id="scope-select" name="scope" class="!w-auto">
@@ -46,23 +55,23 @@
         </form>
 
         @if ($isEffectiveDay && $schedules->isNotEmpty())
-            <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter status cepat">
-                <button type="button" data-status-filter="all" class="min-h-11 rounded-full px-3.5 py-1.5 text-sm font-semibold bg-brand-700 text-surface cursor-pointer transition-colors">
+            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter status cepat">
+                <button type="button" data-status-filter="all" class="min-h-10 rounded-full px-3 py-1.5 text-sm font-semibold bg-brand-700 text-white cursor-pointer transition-colors whitespace-nowrap">
                     Semua ({{ $schedules->count() }})
                 </button>
-                <button type="button" data-status-filter="empty" class="min-h-11 rounded-full px-3.5 py-1.5 text-sm font-semibold bg-n-100 text-n-800 hover:bg-n-200 cursor-pointer transition-colors">
+                <button type="button" data-status-filter="empty" class="min-h-10 rounded-full px-3 py-1.5 text-sm font-semibold bg-n-100 text-n-800 hover:bg-n-200 cursor-pointer transition-colors whitespace-nowrap">
                     Belum Diisi ({{ $unfilledCount }})
                 </button>
-                <button type="button" data-status-filter="draft" class="min-h-11 rounded-full px-3.5 py-1.5 text-sm font-semibold bg-n-100 text-n-800 hover:bg-n-200 cursor-pointer transition-colors">
+                <button type="button" data-status-filter="draft" class="min-h-10 rounded-full px-3 py-1.5 text-sm font-semibold bg-n-100 text-n-800 hover:bg-n-200 cursor-pointer transition-colors whitespace-nowrap">
                     Draf
                 </button>
-                <button type="button" data-status-filter="returned" class="min-h-11 rounded-full px-3.5 py-1.5 text-sm font-semibold bg-n-100 text-n-800 hover:bg-n-200 cursor-pointer transition-colors">
+                <button type="button" data-status-filter="returned" class="min-h-10 rounded-full px-3 py-1.5 text-sm font-semibold bg-n-100 text-n-800 hover:bg-n-200 cursor-pointer transition-colors whitespace-nowrap">
                     Dikembalikan
                 </button>
-                <button type="button" data-status-filter="signed" class="min-h-11 rounded-full px-3.5 py-1.5 text-sm font-semibold bg-n-100 text-n-800 hover:bg-n-200 cursor-pointer transition-colors">
+                <button type="button" data-status-filter="signed" class="min-h-10 rounded-full px-3 py-1.5 text-sm font-semibold bg-n-100 text-n-800 hover:bg-n-200 cursor-pointer transition-colors whitespace-nowrap">
                     Disahkan
                 </button>
-                <button type="button" data-status-filter="validated" class="min-h-11 rounded-full px-3.5 py-1.5 text-sm font-semibold bg-n-100 text-n-800 hover:bg-n-200 cursor-pointer transition-colors">
+                <button type="button" data-status-filter="validated" class="min-h-10 rounded-full px-3 py-1.5 text-sm font-semibold bg-n-100 text-n-800 hover:bg-n-200 cursor-pointer transition-colors whitespace-nowrap">
                     Divalidasi
                 </button>
             </div>
@@ -72,13 +81,13 @@
 
 @if (! $isEffectiveDay)
     <x-alert variant="warn" icon="calendar" title="Hari Non-Efektif / Akhir Pekan">
-        Tanggal <strong>{{ $date->format('d M Y') }}</strong> bukan hari efektif KBM ({{ $holiday ? ucfirst($holiday->type) . ($holiday->note ? ': ' . $holiday->note : '') : 'Akhir Pekan' }}).
+        Tanggal <strong>{{ $date->translatedFormat('d M Y') }}</strong> bukan hari efektif KBM ({{ $holiday ? ucfirst($holiday->type) . ($holiday->note ? ': ' . $holiday->note : '') : 'Akhir Pekan' }}).
     </x-alert>
 @else
     {{-- Sorotan Jadwal Belum Diisi / Perlu Revisi --}}
     @if ($isTeacher && $actionItems->isNotEmpty())
         <x-alert variant="brand" icon="clock" title="{{ $actionItems->count() }} Jadwal Belum Diisi atau Perlu Tindakan" class="mb-6">
-            Segera lengkapi dan sahkan jurnal untuk jadwal berikut pada tanggal {{ $date->format('d M Y') }}:
+            Segera lengkapi dan sahkan jurnal untuk jadwal berikut pada tanggal {{ $date->translatedFormat('d M Y') }}:
             <div class="mt-2.5 flex flex-wrap gap-2">
                 @foreach ($actionItems as $item)
                     @php($itemJournal = $item->todayJournal)
@@ -105,7 +114,12 @@
                     <div data-journal-row data-status="{{ $rowStatus }}" class="p-4 space-y-3.5">
                         <div class="space-y-1">
                             <div class="text-sm font-semibold text-brand-700 num-tabular">{{ $sch->periodLabel() }} ({{ substr($sch->starts_at, 0, 5) }}–{{ substr($sch->ends_at, 0, 5) }})</div>
-                            <div class="text-lg font-bold text-n-900">{{ $sch->classGroup->name }} &bull; {{ $sch->subject->name }}</div>
+                            <div class="text-lg font-bold text-n-900 flex flex-wrap items-center gap-2">
+                                <span>{{ $sch->classGroup->name }} &bull; {{ $sch->subject->name }}</span>
+                                @if ($sch->isPerwalian())
+                                    <x-status-badge tone="info" icon="users">Perwalian</x-status-badge>
+                                @endif
+                            </div>
                             <div class="text-sm text-n-600">Pengampu: {{ $sch->teacher?->name ?? 'Belum Ada Guru' }}</div>
                         </div>
 
@@ -158,7 +172,14 @@
                                     <div class="text-sm text-n-600">{{ substr($sch->starts_at, 0, 5) }}–{{ substr($sch->ends_at, 0, 5) }}</div>
                                 </td>
                                 <td class="px-5 py-4 font-semibold text-n-900">{{ $sch->classGroup->name }}</td>
-                                <td class="px-5 py-4 text-n-900 font-medium">{{ $sch->subject->name }}</td>
+                                <td class="px-5 py-4 text-n-900 font-medium">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span>{{ $sch->subject->name }}</span>
+                                        @if ($sch->isPerwalian())
+                                            <x-status-badge tone="info" icon="users">Perwalian</x-status-badge>
+                                        @endif
+                                    </div>
+                                </td>
                                 <td class="px-5 py-4">
                                     @if ($sch->teacher)
                                         <span class="text-n-800">{{ $sch->teacher->name }}</span>
@@ -253,7 +274,7 @@
                 buttons.forEach((b) => {
                     const active = b === btn;
                     b.classList.toggle('bg-brand-700', active);
-                    b.classList.toggle('text-surface', active);
+                    b.classList.toggle('text-white', active);
                     b.classList.toggle('bg-n-100', !active);
                     b.classList.toggle('text-n-800', !active);
                 });

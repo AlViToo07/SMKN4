@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Contracts\Signable;
 use App\Models\CorrectionRequest;
 use App\Models\TeacherJournal;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -12,9 +14,20 @@ class CorrectionRequestService
 {
     public function submit(int $journalId, User $requester, string $reason): CorrectionRequest
     {
-        $journal = TeacherJournal::find($journalId);
+        return $this->submitDocument('teacher_journal', $journalId, $requester, $reason);
+    }
 
-        if (! $journal) {
+    public function submitDocument(string $documentType, int $documentId, User $requester, string $reason): CorrectionRequest
+    {
+        $modelClass = Relation::getMorphedModel($documentType);
+        if (! $modelClass || ! is_subclass_of($modelClass, Signable::class)) {
+            throw ValidationException::withMessages(['document_type' => 'Tipe dokumen tidak didukung.']);
+        }
+
+        /** @var Signable|null $document */
+        $document = $modelClass::query()->find($documentId);
+
+        if (! $document) {
             throw ValidationException::withMessages(['document_id' => 'Jurnal tidak ditemukan.']);
         }
 
@@ -24,21 +37,21 @@ class CorrectionRequestService
             ]);
         }
 
-        if ($journal->teacher_id !== $requester->teacher->id) {
+        if ($document->owningTeacherId() !== $requester->teacher->id) {
             throw ValidationException::withMessages([
                 'document_id' => 'Anda hanya dapat mengajukan koreksi untuk jurnal yang Anda buat sendiri.',
             ]);
         }
 
-        if (! in_array($journal->status, [TeacherJournal::STATUS_SIGNED, TeacherJournal::STATUS_VALIDATED], true)) {
+        if (! in_array($document->documentStatus(), [TeacherJournal::STATUS_SIGNED, TeacherJournal::STATUS_VALIDATED], true)) {
             throw ValidationException::withMessages([
                 'status' => 'Jurnal masih dapat diedit langsung tanpa perlu mengajukan permintaan koreksi.',
             ]);
         }
 
         $alreadyPending = CorrectionRequest::query()
-            ->where('document_type', 'teacher_journal')
-            ->where('document_id', $journalId)
+            ->where('document_type', $documentType)
+            ->where('document_id', $documentId)
             ->where('status', CorrectionRequest::STATUS_PENDING)
             ->exists();
 
@@ -49,8 +62,8 @@ class CorrectionRequestService
         }
 
         return CorrectionRequest::query()->create([
-            'document_type' => 'teacher_journal',
-            'document_id' => $journalId,
+            'document_type' => $documentType,
+            'document_id' => $documentId,
             'requested_by' => $requester->id,
             'reason' => $reason,
             'status' => CorrectionRequest::STATUS_PENDING,
@@ -82,18 +95,20 @@ class CorrectionRequestService
             $request->save();
 
             if ($decision === CorrectionRequest::STATUS_APPROVED) {
-                $journal = TeacherJournal::find($request->document_id);
-                if ($journal) {
-                    $journal->status = TeacherJournal::STATUS_RETURNED;
-                    $journal->validation_note = 'Koreksi disetujui oleh Waka Kurikulum: ' . $request->reason;
-                    $journal->save();
+                $doc = $request->document;
+                if ($doc instanceof Signable) {
+                    $doc->openForCorrection($request->reason);
                 }
             }
 
             activity()
                 ->causedBy($decider)
                 ->performedOn($request)
-                ->withProperties(['decision' => $decision])
+                ->withProperties([
+                    'decision' => $decision,
+                    'document_type' => $request->document_type,
+                    'document_id' => $request->document_id,
+                ])
                 ->log("Waka Kurikulum memutuskan permintaan koreksi: {$decision}");
 
             return $request->fresh(['requester', 'decider']);

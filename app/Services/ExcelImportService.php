@@ -12,6 +12,7 @@ use App\Models\Semester;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -45,8 +46,8 @@ class ExcelImportService
             ],
             'class_groups' => [
                 'label' => 'Rombongan Belajar',
-                'columns' => ['academic_year', 'program_code', 'name', 'grade', 'active'],
-                'example' => ['2026/2027', 'TM', 'X TM 1', '10', '1'],
+                'columns' => ['academic_year', 'program_code', 'name', 'grade', 'active', 'homeroom_employee_no'],
+                'example' => ['2026/2027', 'TM', 'X TM 1', '10', '1', '198501012010011001'],
             ],
             'subjects' => [
                 'label' => 'Mata Pelajaran',
@@ -69,6 +70,10 @@ class ExcelImportService
                     'ends_at',
                     'room',
                     'active',
+                    'kind',
+                    'recurrence_weeks',
+                    'anchor_date',
+                    'replaces_key',
                 ],
                 'example' => [
                     '2026/2027',
@@ -84,6 +89,10 @@ class ExcelImportService
                     '09:15',
                     'Bengkel TM 1',
                     '1',
+                    'pelajaran',
+                    '1',
+                    '',
+                    '',
                 ],
             ],
         ];
@@ -163,9 +172,12 @@ class ExcelImportService
 
             $seenKeys = [];
             $stagedSchedules = [];
+            $lookup = $this->buildValidationLookup($type);
             $totalRows = 0;
             $validRows = 0;
             $errorRows = 0;
+            $rowsToInsert = [];
+            $nowTs = now();
 
             foreach (array_slice($rawRows, 1) as $index => $rowValues) {
                 $rowNo = $index + 2;
@@ -191,7 +203,7 @@ class ExcelImportService
                 }
 
                 $totalRows++;
-                $validation = $this->validateRow($type, $assoc, $seenKeys, $stagedSchedules);
+                $validation = $this->validateRow($type, $assoc, $seenKeys, $stagedSchedules, $lookup);
 
                 if ($validation['error'] === null) {
                     $validRows++;
@@ -201,13 +213,19 @@ class ExcelImportService
                     $status = ImportBatchRow::STATUS_ERROR;
                 }
 
-                ImportBatchRow::query()->create([
+                $rowsToInsert[] = [
                     'import_batch_id' => $batch->id,
                     'row_no' => $rowNo,
-                    'payload' => $validation['normalized'],
+                    'payload' => json_encode($validation['normalized'], JSON_UNESCAPED_UNICODE),
                     'status' => $status,
                     'error_message' => $validation['error'],
-                ]);
+                    'created_at' => $nowTs,
+                    'updated_at' => $nowTs,
+                ];
+            }
+
+            foreach (array_chunk($rowsToInsert, 200) as $chunk) {
+                ImportBatchRow::query()->insert($chunk);
             }
 
             $batch->update([
@@ -313,12 +331,49 @@ class ExcelImportService
     }
 
     /**
+     * Preload kamus referensi sekali di awal batch agar validasi ratusan baris bebas N+1 query.
+     *
+     * @return array<string, mixed>
+     */
+    private function buildValidationLookup(string $type): array
+    {
+        if (! in_array($type, ['class_groups', 'subjects', 'schedules'], true)) {
+            return [];
+        }
+
+        $programs = Program::query()->get()->keyBy(fn (Program $p) => strtoupper($p->code));
+        $teachersByEmp = Teacher::query()->get()->keyBy('employee_no');
+        $academicYears = AcademicYear::query()->get()->keyBy('name');
+
+        $lookup = [
+            'programs' => $programs,
+            'teachers' => $teachersByEmp,
+            'academic_years' => $academicYears,
+        ];
+
+        if ($type === 'schedules') {
+            $lookup['semesters'] = Semester::query()->with('academicYear')->get();
+            $lookup['current_year'] = $academicYears->firstWhere('is_current', true);
+            $lookup['current_semester'] = $lookup['semesters']->firstWhere('is_current', true);
+            $lookup['class_groups'] = ClassGroup::query()
+                ->get()
+                ->keyBy(fn (ClassGroup $cg) => $cg->academic_year_id . '|' . $cg->name);
+            $lookup['subjects'] = Subject::query()
+                ->get()
+                ->groupBy(fn (Subject $s) => $s->name . '|' . $s->grade);
+        }
+
+        return $lookup;
+    }
+
+    /**
      * @param  array<string, mixed>  $assoc
      * @param  array<string, bool>  $seenKeys
      * @param  array<int, array<string, mixed>>  $stagedSchedules
+     * @param  array<string, mixed>  $lookup
      * @return array{normalized: array<string, mixed>, error: ?string}
      */
-    private function validateRow(string $type, array $assoc, array &$seenKeys, array &$stagedSchedules): array
+    private function validateRow(string $type, array $assoc, array &$seenKeys, array &$stagedSchedules, array $lookup = []): array
     {
         $errors = [];
         $normalized = $assoc;
@@ -376,12 +431,18 @@ class ExcelImportService
                 $name = trim((string) ($assoc['name'] ?? ''));
                 $grade = (int) ($assoc['grade'] ?? 0);
                 $active = $this->parseBool($assoc['active'] ?? true);
+                $hasHomeroomCol = array_key_exists('homeroom_employee_no', $assoc);
+                $homeroomEmployeeNo = $this->nullIfEmpty($assoc['homeroom_employee_no'] ?? null);
 
-                $academicYear = AcademicYear::where('name', $academicYearName)->first();
+                $academicYear = isset($lookup['academic_years'])
+                    ? $lookup['academic_years']->get($academicYearName)
+                    : AcademicYear::where('name', $academicYearName)->first();
                 if (! $academicYear) {
                     $errors[] = "Tahun ajaran '{$academicYearName}' tidak ditemukan.";
                 }
-                $program = Program::where('code', $programCode)->first();
+                $program = isset($lookup['programs'])
+                    ? $lookup['programs']->get($programCode)
+                    : Program::where('code', $programCode)->first();
                 if (! $program) {
                     $errors[] = "Program '{$programCode}' tidak ditemukan.";
                 }
@@ -391,6 +452,18 @@ class ExcelImportService
                 if (! in_array($grade, [10, 11, 12], true)) {
                     $errors[] = 'Tingkat (grade) harus 10, 11, atau 12.';
                 }
+
+                $homeroomTeacher = null;
+                if ($homeroomEmployeeNo !== null) {
+                    $foundTeacher = isset($lookup['teachers'])
+                        ? $lookup['teachers']->get($homeroomEmployeeNo)
+                        : Teacher::where('employee_no', $homeroomEmployeeNo)->first();
+                    $homeroomTeacher = ($foundTeacher && $foundTeacher->active) ? $foundTeacher : null;
+                    if (! $homeroomTeacher) {
+                        $errors[] = "Guru wali dengan employee_no '{$homeroomEmployeeNo}' tidak ditemukan atau tidak aktif.";
+                    }
+                }
+
                 $dupKey = "cg:{$academicYearName}:{$name}";
                 if ($name !== '' && isset($seenKeys[$dupKey])) {
                     $errors[] = "Duplikasi rombel '{$name}' pada tahun ajaran '{$academicYearName}' di file.";
@@ -405,6 +478,9 @@ class ExcelImportService
                     'name' => $name,
                     'grade' => $grade,
                     'active' => $active,
+                    'has_homeroom_column' => $hasHomeroomCol,
+                    'homeroom_employee_no' => $homeroomEmployeeNo,
+                    'homeroom_teacher_id' => $homeroomTeacher?->id,
                 ];
                 break;
 
@@ -421,7 +497,9 @@ class ExcelImportService
                 }
                 $program = null;
                 if ($programCode !== null) {
-                    $program = Program::where('code', $programCode)->first();
+                    $program = isset($lookup['programs'])
+                        ? $lookup['programs']->get($programCode)
+                        : Program::where('code', $programCode)->first();
                     if (! $program) {
                         $errors[] = "Program '{$programCode}' tidak ditemukan.";
                     }
@@ -464,40 +542,69 @@ class ExcelImportService
                 $room = $this->nullIfEmpty($assoc['room'] ?? null);
                 $active = $this->parseBool($assoc['active'] ?? true);
 
-                $semester = $this->resolveSemester($academicYearName, $semesterName);
+                $kind = strtolower(trim((string) ($assoc['kind'] ?? '')));
+                if ($kind === '') {
+                    $kind = Schedule::KIND_PELAJARAN;
+                }
+                if (! array_key_exists($kind, Schedule::KINDS)) {
+                    $errors[] = 'kind harus "pelajaran" atau "perwalian".';
+                }
+
+                $rawRecurrence = $this->nullIfEmpty($assoc['recurrence_weeks'] ?? null);
+                $recurrenceWeeks = $rawRecurrence !== null
+                    ? (int) $rawRecurrence
+                    : ($kind === Schedule::KIND_PERWALIAN ? 2 : 1);
+
+                $rawAnchor = $assoc['anchor_date'] ?? null;
+                $anchorDate = null;
+                if ($rawAnchor !== null && trim((string) $rawAnchor) !== '') {
+                    $anchorDate = $this->parseDate($rawAnchor);
+                    if ($anchorDate === null) {
+                        $errors[] = 'Format anchor_date tidak valid (gunakan YYYY-MM-DD).';
+                    }
+                }
+
+                $replacesKey = $this->nullIfEmpty($assoc['replaces_key'] ?? null);
+
+                $semester = $this->resolveSemester($academicYearName, $semesterName, $lookup);
                 if (! $semester) {
                     $errors[] = 'Semester tidak ditemukan atau belum ada semester aktif.';
                 }
 
-                $classGroup = $semester
-                    ? ClassGroup::where('academic_year_id', $semester->academic_year_id)
-                        ->where('name', $classGroupName)
-                        ->first()
-                    : null;
+                $classGroup = null;
+                if ($semester) {
+                    $classGroup = isset($lookup['class_groups'])
+                        ? $lookup['class_groups']->get($semester->academic_year_id . '|' . $classGroupName)
+                        : ClassGroup::where('academic_year_id', $semester->academic_year_id)
+                            ->where('name', $classGroupName)
+                            ->first();
+                }
                 if (! $classGroup) {
                     $errors[] = "Rombel '{$classGroupName}' tidak ditemukan.";
                 }
 
                 $subject = null;
                 if ($classGroup) {
-                    $subjectQuery = Subject::query()
-                        ->where('name', $subjectName)
-                        ->where('grade', $classGroup->grade);
+                    $subjectCandidates = isset($lookup['subjects'])
+                        ? $lookup['subjects']->get($subjectName . '|' . $classGroup->grade, collect())
+                        : Subject::query()
+                            ->where('name', $subjectName)
+                            ->where('grade', $classGroup->grade)
+                            ->get();
 
                     if ($programCode !== null) {
-                        $prog = Program::where('code', $programCode)->first();
+                        $prog = isset($lookup['programs'])
+                            ? $lookup['programs']->get($programCode)
+                            : Program::where('code', $programCode)->first();
                         if ($prog) {
-                            $subjectQuery->where('program_id', $prog->id);
+                            $subject = $subjectCandidates->firstWhere('program_id', $prog->id);
                         } else {
                             $errors[] = "Program '{$programCode}' tidak ditemukan.";
                         }
                     } else {
-                        $subjectQuery->where(function ($q) use ($classGroup): void {
-                            $q->where('program_id', $classGroup->program_id)
-                                ->orWhereNull('program_id');
-                        });
+                        $subject = $subjectCandidates->firstWhere('program_id', $classGroup->program_id)
+                            ?? $subjectCandidates->first(fn (Subject $s) => $s->program_id === null);
                     }
-                    $subject = $subjectQuery->first();
                 }
                 if (! $subject) {
                     $errors[] = "Mata pelajaran '{$subjectName}' tidak ditemukan untuk tingkat/program rombel.";
@@ -505,14 +612,29 @@ class ExcelImportService
 
                 $teacher = null;
                 if ($teacherNo !== null) {
-                    $teacher = Teacher::where('employee_no', $teacherNo)->first();
+                    $teacher = isset($lookup['teachers'])
+                        ? $lookup['teachers']->get($teacherNo)
+                        : Teacher::where('employee_no', $teacherNo)->first();
                     if (! $teacher) {
                         $errors[] = "Guru dengan employee_no '{$teacherNo}' tidak ditemukan.";
                     }
                 }
 
+                $replacesScheduleId = null;
+                $stagedReplaced = null;
+                if ($replacesKey !== null && $semester) {
+                    $resolved = $this->resolveReplacesTarget($replacesKey, $semester->id, $stagedSchedules);
+                    if ($resolved['db_id'] !== null) {
+                        $replacesScheduleId = $resolved['db_id'];
+                    } elseif ($resolved['staged'] !== null) {
+                        $stagedReplaced = $resolved['staged'];
+                    } else {
+                        $errors[] = "replaces_key '{$replacesKey}' tidak ditemukan (gunakan format NamaRombel|Hari|JamMulai).";
+                    }
+                }
+
                 if ($dayOfWeek === null) {
-                    $errors[] = 'Hari (day_of_week) harus 1â€“5 atau Seninâ€“Jumat.';
+                    $errors[] = 'Hari (day_of_week) harus 1–5 atau Senin–Jumat.';
                 }
                 if ($periodStart < 1 || $periodEnd < 1 || $periodStart > $periodEnd) {
                     $errors[] = 'Rentang jam pelajaran (period_start/period_end) tidak valid.';
@@ -525,7 +647,14 @@ class ExcelImportService
                     $candidate = [
                         'semester_id' => $semester->id,
                         'class_group_id' => $classGroup->id,
+                        'class_group_name' => $classGroup->name,
+                        'subject_id' => $subject?->id,
                         'teacher_id' => $teacher?->id,
+                        'kind' => $kind,
+                        'recurrence_weeks' => $recurrenceWeeks,
+                        'anchor_date' => $anchorDate,
+                        'replaces_schedule_id' => $replacesScheduleId,
+                        'replaces_key' => $replacesKey,
                         'day_of_week' => $dayOfWeek,
                         'period_start' => $periodStart,
                         'period_end' => $periodEnd,
@@ -535,9 +664,22 @@ class ExcelImportService
                         'active' => $active,
                     ];
 
+                    if ($stagedReplaced !== null && $kind === Schedule::KIND_PERWALIAN) {
+                        $sameScope = (int) $stagedReplaced['class_group_id'] === $candidate['class_group_id']
+                            && (int) $stagedReplaced['day_of_week'] === $candidate['day_of_week']
+                            && (int) $stagedReplaced['period_start'] === $candidate['period_start']
+                            && (int) $stagedReplaced['period_end'] === $candidate['period_end']
+                            && substr((string) $stagedReplaced['starts_at'], 0, 5) === substr((string) $candidate['starts_at'], 0, 5)
+                            && substr((string) $stagedReplaced['ends_at'], 0, 5) === substr((string) $candidate['ends_at'], 0, 5);
+                        if (! $sameScope) {
+                            $errors[] = 'Perwalian pengganti wajib memiliki semester, rombel, hari, jam ke-, dan waktu yang sama persis dengan pelajaran yang digantikan.';
+                        }
+                    }
+
                     $existingSchedule = Schedule::withTrashed()
                         ->where('semester_id', $semester->id)
                         ->where('class_group_id', $classGroup->id)
+                        ->where('kind', $kind)
                         ->where('day_of_week', $dayOfWeek)
                         ->where('period_start', $periodStart)
                         ->where('period_end', $periodEnd)
@@ -547,6 +689,8 @@ class ExcelImportService
                     $errors = array_merge($errors, $conflictCheck['errors']);
 
                     if ($active) {
+                        $candAnchor = $anchorDate ? Carbon::parse($anchorDate)->startOfWeek(\Carbon\CarbonInterface::MONDAY) : $semester->starts_on?->copy()->startOfWeek(\Carbon\CarbonInterface::MONDAY);
+
                         foreach ($stagedSchedules as $staged) {
                             if (
                                 $staged['semester_id'] === $candidate['semester_id']
@@ -554,6 +698,24 @@ class ExcelImportService
                                 && $staged['period_start'] <= $candidate['period_end']
                                 && $staged['period_end'] >= $candidate['period_start']
                             ) {
+                                // Pengecualian pasangan perwalian pengganti terhadap baris staged yang digantikannya
+                                if ($stagedReplaced !== null && (int) $staged['class_group_id'] === (int) $stagedReplaced['class_group_id'] && (int) $staged['day_of_week'] === (int) $stagedReplaced['day_of_week'] && (int) $staged['period_start'] === (int) $stagedReplaced['period_start']) {
+                                    continue;
+                                }
+
+                                $stagedAnchor = ! empty($staged['anchor_date'])
+                                    ? Carbon::parse($staged['anchor_date'])->startOfWeek(\Carbon\CarbonInterface::MONDAY)
+                                    : $semester->starts_on?->copy()->startOfWeek(\Carbon\CarbonInterface::MONDAY);
+
+                                if (! $this->conflictService->weeksOverlap(
+                                    $recurrenceWeeks,
+                                    $candAnchor,
+                                    (int) ($staged['recurrence_weeks'] ?? 1),
+                                    $stagedAnchor
+                                )) {
+                                    continue;
+                                }
+
                                 if ($staged['class_group_id'] === $candidate['class_group_id']) {
                                     $errors[] = 'Bentrok dengan baris rombel lain di dalam file upload yang sama.';
                                 }
@@ -580,6 +742,11 @@ class ExcelImportService
                     'program_code' => $programCode,
                     'teacher_id' => $teacher?->id,
                     'teacher_employee_no' => $teacherNo,
+                    'kind' => $kind,
+                    'recurrence_weeks' => $recurrenceWeeks,
+                    'anchor_date' => $anchorDate,
+                    'replaces_schedule_id' => $replacesScheduleId,
+                    'replaces_key' => $replacesKey,
                     'day_of_week' => $dayOfWeek,
                     'period_start' => $periodStart,
                     'period_end' => $periodEnd,
@@ -638,13 +805,19 @@ class ExcelImportService
             $cg->restore();
         }
 
-        $cg->fill([
+        $data = [
             'academic_year_id' => $payload['academic_year_id'],
             'program_id' => $payload['program_id'],
             'name' => $payload['name'],
             'grade' => $payload['grade'],
             'active' => (bool) ($payload['active'] ?? true),
-        ]);
+        ];
+
+        if (! empty($payload['has_homeroom_column'])) {
+            $data['homeroom_teacher_id'] = $payload['homeroom_teacher_id'] ?? null;
+        }
+
+        $cg->fill($data);
         $cg->save();
     }
 
@@ -677,9 +850,12 @@ class ExcelImportService
 
     private function upsertSchedule(array $payload): void
     {
+        $kind = $payload['kind'] ?? Schedule::KIND_PELAJARAN;
+
         $schedule = Schedule::withTrashed()
             ->where('semester_id', $payload['semester_id'])
             ->where('class_group_id', $payload['class_group_id'])
+            ->where('kind', $kind)
             ->where('day_of_week', $payload['day_of_week'])
             ->where('period_start', $payload['period_start'])
             ->where('period_end', $payload['period_end'])
@@ -689,10 +865,21 @@ class ExcelImportService
             $schedule->restore();
         }
 
+        $replacesScheduleId = $payload['replaces_schedule_id'] ?? null;
+        if ($replacesScheduleId === null && ! empty($payload['replaces_key'])) {
+            $resolved = $this->resolveReplacesTarget((string) $payload['replaces_key'], (int) $payload['semester_id'], []);
+            $replacesScheduleId = $resolved['db_id'];
+        }
+
         $this->conflictService->validateOrFail([
             'semester_id' => $payload['semester_id'],
             'class_group_id' => $payload['class_group_id'],
+            'subject_id' => $payload['subject_id'],
             'teacher_id' => $payload['teacher_id'] ?? null,
+            'kind' => $kind,
+            'recurrence_weeks' => (int) ($payload['recurrence_weeks'] ?? 1),
+            'anchor_date' => $payload['anchor_date'] ?? null,
+            'replaces_schedule_id' => $replacesScheduleId,
             'day_of_week' => $payload['day_of_week'],
             'period_start' => $payload['period_start'],
             'period_end' => $payload['period_end'],
@@ -707,6 +894,10 @@ class ExcelImportService
             'class_group_id' => $payload['class_group_id'],
             'subject_id' => $payload['subject_id'],
             'teacher_id' => $payload['teacher_id'] ?? null,
+            'kind' => $kind,
+            'recurrence_weeks' => (int) ($payload['recurrence_weeks'] ?? 1),
+            'anchor_date' => $payload['anchor_date'] ?? null,
+            'replaces_schedule_id' => $replacesScheduleId,
             'day_of_week' => $payload['day_of_week'],
             'period_start' => $payload['period_start'],
             'period_end' => $payload['period_end'],
@@ -718,8 +909,29 @@ class ExcelImportService
         $schedule->save();
     }
 
-    private function resolveSemester(?string $academicYearName, ?string $semesterName): ?Semester
+    private function resolveSemester(?string $academicYearName, ?string $semesterName, array $lookup = []): ?Semester
     {
+        if (isset($lookup['semesters'])) {
+            if (! $academicYearName && ! $semesterName) {
+                return $lookup['current_semester'] ?? null;
+            }
+
+            $targetYearId = $academicYearName
+                ? ($lookup['academic_years']->get($academicYearName)?->id ?? -1)
+                : ($lookup['current_year']?->id ?? null);
+
+            return $lookup['semesters']->first(function (Semester $s) use ($targetYearId, $semesterName): bool {
+                if ($targetYearId !== null && (int) $s->academic_year_id !== (int) $targetYearId) {
+                    return false;
+                }
+                if ($semesterName !== null) {
+                    return mb_strtolower((string) $s->name) === mb_strtolower($semesterName);
+                }
+
+                return (bool) $s->is_current;
+            });
+        }
+
         if (! $academicYearName && ! $semesterName) {
             return Semester::current();
         }
@@ -802,5 +1014,73 @@ class ExcelImportService
         $ts = strtotime(trim((string) $value));
 
         return $ts === false ? null : date('H:i:s', $ts);
+    }
+
+    private function parseDate(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (is_numeric($value)) {
+            try {
+                return ExcelDate::excelToDateTimeObject((float) $value)->format('Y-m-d');
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
+        try {
+            return Carbon::parse(trim((string) $value))->toDateString();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $stagedSchedules
+     * @return array{db_id: ?int, staged: ?array<string, mixed>}
+     */
+    private function resolveReplacesTarget(string $replacesKey, int $semesterId, array $stagedSchedules): array
+    {
+        $parts = array_map('trim', explode('|', $replacesKey));
+        if (count($parts) < 3) {
+            return ['db_id' => null, 'staged' => null];
+        }
+
+        $cgName = $parts[0];
+        $day = $this->parseDayOfWeek($parts[1]);
+        $pStart = (int) $parts[2];
+
+        if ($cgName === '' || $day === null || $pStart < 1) {
+            return ['db_id' => null, 'staged' => null];
+        }
+
+        foreach ($stagedSchedules as $staged) {
+            if (
+                (int) $staged['semester_id'] === $semesterId
+                && mb_strtolower((string) $staged['class_group_name']) === mb_strtolower($cgName)
+                && (int) $staged['day_of_week'] === $day
+                && (int) $staged['period_start'] === $pStart
+                && ($staged['kind'] ?? Schedule::KIND_PELAJARAN) === Schedule::KIND_PELAJARAN
+            ) {
+                return ['db_id' => null, 'staged' => $staged];
+            }
+        }
+
+        $dbSchedule = Schedule::query()
+            ->where('semester_id', $semesterId)
+            ->where('kind', Schedule::KIND_PELAJARAN)
+            ->where('day_of_week', $day)
+            ->where('period_start', $pStart)
+            ->whereHas('classGroup', fn ($q) => $q->where('name', $cgName))
+            ->first();
+
+        return ['db_id' => $dbSchedule?->id, 'staged' => null];
+    }
+
+    private function makeScheduleKey(string $classGroupName, int $dayOfWeek, int $periodStart): string
+    {
+        return "{$classGroupName}|{$dayOfWeek}|{$periodStart}";
     }
 }

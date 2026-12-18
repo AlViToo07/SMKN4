@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\AcademicYear;
 use App\Models\ClassGroup;
+use App\Models\CocurricularActivity;
 use App\Models\Holiday;
 use App\Models\Program;
 use App\Models\Schedule;
@@ -128,19 +129,27 @@ class SimpjSeeder extends Seeder
             ['academic_year_id' => $year->id, 'name' => 'X TM 1'],
             [
                 'program_id' => $tm->id,
+                'homeroom_teacher_id' => $budiTeacher->id,
                 'grade' => 10,
                 'active' => true,
             ]
         );
+        if (! $xtm1->homeroom_teacher_id) {
+            $xtm1->update(['homeroom_teacher_id' => $budiTeacher->id]);
+        }
 
         $xrpl1 = ClassGroup::query()->firstOrCreate(
             ['academic_year_id' => $year->id, 'name' => 'X RPL 1'],
             [
                 'program_id' => $rpl->id,
+                'homeroom_teacher_id' => $sitiTeacher->id,
                 'grade' => 10,
                 'active' => true,
             ]
         );
+        if (! $xrpl1->homeroom_teacher_id) {
+            $xrpl1->update(['homeroom_teacher_id' => $sitiTeacher->id]);
+        }
 
         $matematika = Subject::query()->firstOrCreate(
             ['name' => 'Matematika', 'program_id' => null, 'grade' => 10],
@@ -153,6 +162,19 @@ class SimpjSeeder extends Seeder
         $pemrograman = Subject::query()->firstOrCreate(
             ['name' => 'Dasar Pemrograman', 'program_id' => $rpl->id, 'grade' => 10],
             ['group_type' => 'kejuruan', 'active' => true]
+        );
+
+        $perwalian10 = Subject::query()->firstOrCreate(
+            ['name' => 'Perwalian', 'program_id' => null, 'grade' => 10],
+            ['group_type' => 'pembinaan', 'active' => true]
+        );
+        Subject::query()->firstOrCreate(
+            ['name' => 'Perwalian', 'program_id' => null, 'grade' => 11],
+            ['group_type' => 'pembinaan', 'active' => true]
+        );
+        Subject::query()->firstOrCreate(
+            ['name' => 'Perwalian', 'program_id' => null, 'grade' => 12],
+            ['group_type' => 'pembinaan', 'active' => true]
         );
 
         Holiday::query()->firstOrCreate(
@@ -198,8 +220,44 @@ class SimpjSeeder extends Seeder
             );
         }
 
+        // Contoh jadwal Perwalian 2-mingguan untuk X TM 1 (slot sendiri Jumat jam ke-4–5)
+        Schedule::query()->firstOrCreate(
+            [
+                'semester_id' => $ganjil->id,
+                'class_group_id' => $xtm1->id,
+                'day_of_week' => 5,
+                'period_start' => 4,
+                'period_end' => 5,
+            ],
+            [
+                'subject_id' => $perwalian10->id,
+                'teacher_id' => $budiTeacher->id,
+                'kind' => Schedule::KIND_PERWALIAN,
+                'recurrence_weeks' => 2,
+                'anchor_date' => '2026-07-13',
+                'starts_at' => '09:30:00',
+                'ends_at' => '11:00:00',
+                'room' => 'Ruang X TM 1',
+                'active' => true,
+            ]
+        );
+
         foreach (Teacher::whereNotNull('user_id')->with('user')->get() as $teacher) {
             $roleSync->syncUserAutoRoles($teacher->user);
         }
+
+        // Master Data Kegiatan Kokurikuler default
+        CocurricularActivity::query()->firstOrCreate(
+            ['name' => 'Outing Class Industri'],
+            ['mode' => 'luar_sekolah', 'default_location' => 'Industri / Dunia Kerja Mitra', 'description' => 'Kunjungan pembelajaran langsung ke dunia usaha dan dunia industri.', 'active' => true]
+        );
+        CocurricularActivity::query()->firstOrCreate(
+            ['name' => 'Gelar Karya & Proyek Kokurikuler'],
+            ['mode' => 'dalam_sekolah', 'default_location' => 'Aula / Lapangan SMKN 4', 'description' => 'Pameran dan presentasi proyek pembelajaran kokurikuler siswa.', 'active' => true]
+        );
+        CocurricularActivity::query()->firstOrCreate(
+            ['name' => 'Kunjungan Studi Lapangan'],
+            ['mode' => 'luar_sekolah', 'default_location' => 'Lokasi Studi Eksternal', 'description' => 'Kegiatan pembelajaran kontekstual di luar lingkungan sekolah.', 'active' => true]
+        );
     }
 }

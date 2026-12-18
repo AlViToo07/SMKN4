@@ -1,16 +1,19 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
 @theme {
     /* Self-hosted sans stack; local Vite bundle menyediakan fallback offline tanpa CDN */
-    --font-sans: 'Plus Jakarta Sans', 'Inter', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Instrument Sans', 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-display: 'Plus Jakarta Sans', 'Instrument Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
     --font-mono: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Consolas, monospace;
 
     /* Canvas & Slate Hangat (Kontras >= 7:1 untuk teks utama, >= 4.5:1 untuk sekunder) */
-    --color-page: #F7F8FA;
+    --color-page: #F5F6F8;
     --color-surface: #FFFFFF;
 
     --color-n-50: #F1F4F7;
@@ -24,20 +27,27 @@
     --color-n-800: #232D3B;
     --color-n-900: #1B2430;
 
-    /* Brand Primer — Teal-Biru Tua + Variasi Tonal */
-    --color-brand-50: #EBF5F8;
-    --color-brand-100: #D3E9F0;
-    --color-brand-200: #A7D4E1;
-    --color-brand-500: #167D9B;
-    --color-brand-600: #126B85;
-    --color-brand-700: #0F5C73;
-    --color-brand-800: #0B4A5E;
-    --color-brand-900: #083847;
+    /* Brand Primer — Biru SMKN 4 Malang (acuan desain Stitch #0094DD; teks/tombol memakai 700+ agar lolos AA) */
+    --color-brand-50: #E7F2FF;
+    --color-brand-100: #CCE5FF;
+    --color-brand-200: #9FCBEF;
+    --color-brand-500: #0094DD;
+    --color-brand-600: #0077AD;
+    --color-brand-700: #006497;
+    --color-brand-800: #004E78;
+    --color-brand-900: #003351;
 
-    /* Aksen Hangat (Sorotan kecil, bukan latar teks atau tombol bahaya) */
-    --color-accent-400: #F5BA5E;
-    --color-accent-500: #F2A93B;
-    --color-accent-700: #9A5B00;
+    /* Aksen Kuning Sekolah (sorotan kecil/badge dengan teks gelap; JANGAN dipakai sebagai warna teks di latar putih) */
+    --color-accent-400: #FFF500;
+    --color-accent-500: #FFF500;
+    --color-accent-700: #7A6F00;
+
+    /* Aksen Magenta Sekolah (garis identitas & sorotan dekoratif; teks memakai 600+) */
+    --color-magenta-50: #FFECF0;
+    --color-magenta-100: #FFD6E3;
+    --color-magenta-500: #DE127B;
+    --color-magenta-600: #B90064;
+    --color-magenta-800: #650034;
 
     /* Semantik — Sukses, Peringatan, Bahaya, Info (AA Verified) */
     --color-ok-50: #E9F6EF;
@@ -65,15 +75,122 @@
     --color-info-800: #14467D;
 
     /* Elevation, Radius & Timing */
-    --radius-card: 0.875rem;
-    --radius-control: 0.625rem;
-    --radius-modal: 1.25rem;
+    --radius-card: 0.75rem;
+    --radius-control: 0.5rem;
+    --radius-modal: 1rem;
 
     --shadow-card: 0 1px 3px 0 rgb(27 36 48 / 0.06), 0 1px 2px -1px rgb(27 36 48 / 0.04);
     --shadow-hover: 0 6px 16px -4px rgb(27 36 48 / 0.10), 0 2px 6px -2px rgb(27 36 48 / 0.05);
     --shadow-elevated: 0 16px 32px -8px rgb(27 36 48 / 0.16), 0 4px 12px -2px rgb(27 36 48 / 0.08);
 
     --spacing-touch: 3rem;
+}
+
+/* Dark Mode (diaktifkan lewat tombol navbar atas; AA contrast >= 4.5:1) */
+html.dark {
+    color-scheme: dark;
+    --focus-halo: rgb(11 17 26 / 0.92);
+
+    --color-page: #0B111A;
+    --color-surface: #131B26;
+
+    --color-n-50: #182332;
+    --color-n-100: #1F2D40;
+    --color-n-200: #2A3A50;
+    --color-n-300: #3A4D66;
+    --color-n-400: #566B87;
+    --color-n-500: #8FA1B8;
+    --color-n-600: #B0C0D4;
+    --color-n-700: #CBD6E4;
+    --color-n-800: #E1E8F0;
+    --color-n-900: #F3F6FA;
+
+    --color-brand-50: #0F2940;
+    --color-brand-100: #163B59;
+    --color-brand-200: #245780;
+    --color-brand-500: #38BDF8;
+    --color-brand-600: #1D8ED1;
+    --color-brand-700: #026AA7;
+    --color-brand-800: #01588C;
+    --color-brand-900: #014670;
+
+    --color-accent-700: #FDE047;
+
+    --color-ok-50: #0D291C;
+    --color-ok-100: #143D29;
+    --color-ok-600: #2DA668;
+    --color-ok-700: #167347;
+    --color-ok-800: #125E3A;
+
+    --color-warn-50: #2B1F09;
+    --color-warn-100: #3D2B0D;
+    --color-warn-600: #D98A16;
+    --color-warn-700: #9E5400;
+    --color-warn-800: #7D4300;
+
+    --color-danger-50: #2E1414;
+    --color-danger-100: #451B1B;
+    --color-danger-600: #C62828;
+    --color-danger-700: #A31F1F;
+    --color-danger-800: #821717;
+
+    --color-info-50: #10263F;
+    --color-info-100: #18385C;
+    --color-info-600: #3B8AE0;
+    --color-info-700: #1A5FA8;
+    --color-info-800: #144B87;
+
+    --color-magenta-50: #301325;
+    --color-magenta-100: #471A36;
+    --color-magenta-500: #F43F98;
+    --color-magenta-600: #C91473;
+    --color-magenta-800: #F9A8D4;
+
+    --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.35), 0 1px 2px -1px rgb(0 0 0 / 0.25);
+    --shadow-hover: 0 8px 20px -4px rgb(0 0 0 / 0.45), 0 2px 6px -2px rgb(0 0 0 / 0.30);
+    --shadow-elevated: 0 18px 36px -8px rgb(0 0 0 / 0.60), 0 4px 12px -2px rgb(0 0 0 / 0.35);
+}
+
+/* Pastikan warna teks semantik tetap kontras tinggi (>= 4.5:1) di latar gelap */
+html.dark .text-brand-700,
+html.dark .text-brand-800,
+html.dark .text-brand-900 {
+    color: #63C7FA;
+}
+
+html.dark .text-ok-700,
+html.dark .text-ok-800,
+html.dark .text-ok-900 {
+    color: #6EE7A8;
+}
+
+html.dark .text-warn-700,
+html.dark .text-warn-800,
+html.dark .text-warn-900 {
+    color: #FCD34D;
+}
+
+html.dark .text-danger-600,
+html.dark .text-danger-700,
+html.dark .text-danger-800 {
+    color: #FCA5A5;
+}
+
+html.dark .text-info-700,
+html.dark .text-info-800 {
+    color: #7CC4FA;
+}
+
+html.dark .text-magenta-600 {
+    color: #F472B6;
+}
+
+/* Kecualikan tombol solid berlatar penuh agar teks tetap terang kontras di tombol berwarna */
+html.dark .bg-brand-700.text-white,
+html.dark .bg-ok-700.text-white,
+html.dark .bg-warn-700.text-white,
+html.dark .bg-danger-600.text-white {
+    color: #FFFFFF;
 }
 
 @layer base {
@@ -101,10 +218,17 @@
         }
     }
 
+    h1,
+    h2,
+    h3 {
+        font-family: var(--font-display);
+        letter-spacing: -0.01em;
+    }
+
     :focus-visible {
         outline: 2.5px solid var(--color-brand-600);
         outline-offset: 2px;
-        box-shadow: 0 0 0 5px rgb(255 255 255 / 0.92);
+        box-shadow: 0 0 0 5px var(--focus-halo, rgb(255 255 255 / 0.92));
     }
 }
 
@@ -134,6 +258,35 @@
     }
     50% {
         opacity: 0.55;
+    }
+}
+
+@keyframes ui-sheet-up {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.99);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes ui-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes ui-top-progress {
+    0% {
+        transform: scaleX(0.08);
+    }
+    60% {
+        transform: scaleX(0.72);
+    }
+    100% {
+        transform: scaleX(0.92);
     }
 }
 
@@ -170,6 +323,77 @@
         animation: ui-fade-up 200ms ease-out both;
     }
 
+    .ui-sheet-in {
+        animation: ui-sheet-up 200ms ease-out both;
+    }
+
+    .kpi-stagger > * {
+        animation: ui-fade-up 220ms ease-out both;
+    }
+
+    .kpi-stagger > *:nth-child(1) {
+        animation-delay: 0ms;
+    }
+
+    .kpi-stagger > *:nth-child(2) {
+        animation-delay: 45ms;
+    }
+
+    .kpi-stagger > *:nth-child(3) {
+        animation-delay: 90ms;
+    }
+
+    .kpi-stagger > *:nth-child(4) {
+        animation-delay: 135ms;
+    }
+
+    .toast-leaving {
+        opacity: 0;
+        transform: translateY(-6px);
+        transition: opacity 180ms ease-out, transform 180ms ease-out;
+    }
+
+    .ui-spinner {
+        display: inline-block;
+        animation: ui-spin 700ms linear infinite;
+    }
+
+    .top-nav-progress {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        z-index: 60;
+        background: var(--color-brand-500);
+        transform-origin: left center;
+        animation: ui-top-progress 900ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+        pointer-events: none;
+    }
+
+    /* Accordion chevron rotation & subtle reveal */
+    details > summary .accordion-chevron,
+    details > summary svg:last-child {
+        transition: transform 180ms ease-out;
+    }
+
+    details[open] > summary .accordion-chevron,
+    details[open] > summary svg:last-child {
+        transform: rotate(180deg);
+    }
+
+    details[open] > *:not(summary) {
+        animation: ui-fade-up 160ms ease-out both;
+    }
+
+    .bottom-nav-link svg {
+        transition: transform 140ms ease-out;
+    }
+
+    .bottom-nav-link:active svg {
+        transform: scale(0.92);
+    }
+
     .ui-bar-fill {
         transform-origin: left center;
         animation: ui-bar-grow 240ms ease-out both;
@@ -177,6 +401,32 @@
 
     .ui-skeleton {
         animation: ui-pulse-soft 1.4s ease-in-out infinite;
+    }
+
+    /* Garis identitas 3 warna SMKN 4 Malang (biru · kuning · magenta) */
+    .brand-strip {
+        display: flex;
+        height: 0.25rem;
+        width: 100%;
+        overflow: hidden;
+        border-radius: 9999px;
+        background: var(--color-n-100);
+    }
+
+    .brand-strip > span {
+        flex: 1 1 0%;
+    }
+
+    .brand-strip > span:nth-child(1) {
+        background: var(--color-brand-500);
+    }
+
+    .brand-strip > span:nth-child(2) {
+        background: var(--color-accent-500);
+    }
+
+    .brand-strip > span:nth-child(3) {
+        background: var(--color-magenta-500);
     }
 
     /* Desktop Collapsible Sidebar (272px <-> 76px) tanpa kedipan */
@@ -224,16 +474,7 @@
         }
 
         .sidebar-tooltip {
-            opacity: 0;
-            pointer-events: none;
-            transform: translateX(-4px);
-            transition: opacity 150ms ease-out, transform 150ms ease-out;
-        }
-
-        html.sidebar-collapsed .sidebar-nav-item:hover .sidebar-tooltip,
-        html.sidebar-collapsed .sidebar-nav-item:focus-visible .sidebar-tooltip {
-            opacity: 1;
-            transform: translateX(0);
+            display: none !important;
         }
     }
 }
@@ -249,7 +490,8 @@
     }
 
     .btn-interactive:hover:not(:disabled),
-    .card-interactive:hover {
+    .card-interactive:hover,
+    .bottom-nav-link:active svg {
         transform: none !important;
     }
 }

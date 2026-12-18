@@ -1,21 +1,28 @@
 @extends('layouts.app')
 
-@section('title', 'Validasi Jurnal Pembelajaran')
+@section('title', 'Validasi Jurnal')
 
 @section('content')
 @php
+    $docTypeFilter = $docTypeFilter ?? 'all';
     $filterTabs = [
-        ['key' => 'signed', 'label' => 'Menunggu Validasi', 'href' => route('journals.validation', ['status' => 'signed'])],
-        ['key' => 'validated', 'label' => 'Divalidasi', 'href' => route('journals.validation', ['status' => 'validated'])],
-        ['key' => 'returned', 'label' => 'Dikembalikan', 'href' => route('journals.validation', ['status' => 'returned'])],
-        ['key' => 'all', 'label' => 'Semua', 'href' => route('journals.validation', ['status' => 'all'])],
+        ['key' => 'signed', 'label' => 'Menunggu Validasi', 'href' => route('journals.validation', ['status' => 'signed', 'document_type' => $docTypeFilter])],
+        ['key' => 'validated', 'label' => 'Divalidasi', 'href' => route('journals.validation', ['status' => 'validated', 'document_type' => $docTypeFilter])],
+        ['key' => 'returned', 'label' => 'Dikembalikan', 'href' => route('journals.validation', ['status' => 'returned', 'document_type' => $docTypeFilter])],
+        ['key' => 'all', 'label' => 'Semua', 'href' => route('journals.validation', ['status' => 'all', 'document_type' => $docTypeFilter])],
+    ];
+    $docTypeTabs = [
+        ['key' => 'all', 'label' => 'Semua Jenis', 'href' => route('journals.validation', ['status' => $statusFilter, 'document_type' => 'all'])],
+        ['key' => 'pelajaran', 'label' => 'Pelajaran', 'href' => route('journals.validation', ['status' => $statusFilter, 'document_type' => 'pelajaran'])],
+        ['key' => 'perwalian', 'label' => 'Perwalian', 'href' => route('journals.validation', ['status' => $statusFilter, 'document_type' => 'perwalian'])],
+        ['key' => 'cocurricular_journal', 'label' => 'Kokurikuler', 'href' => route('journals.validation', ['status' => $statusFilter, 'document_type' => 'cocurricular_journal'])],
     ];
 @endphp
 
 <x-page-header
-    title="Validasi Jurnal Pembelajaran"
+    title="Validasi Jurnal Pembelajaran, Perwalian & Kokurikuler"
     breadcrumb="Validasi Jurnal"
-    subtitle="Tinjau jurnal yang telah disahkan guru, lalu validasi untuk mengunci atau kembalikan dengan catatan perbaikan.">
+    subtitle="Tinjau jurnal yang telah disahkan guru atau fasilitator, lalu validasi untuk mengunci atau kembalikan dengan catatan perbaikan.">
     <x-slot:actions>
         <span class="hidden lg:inline-flex items-center gap-2 rounded-full bg-n-100 border border-n-200 px-3.5 py-1.5 text-sm font-medium text-n-800">
             <span>Pintasan:</span>
@@ -26,44 +33,80 @@
     </x-slot:actions>
 </x-page-header>
 
-<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-    <x-tabs :items="$filterTabs" :active="$statusFilter" />
-    <div class="text-sm text-n-700 num-tabular">
-        Menampilkan <strong class="text-n-900">{{ $journals->count() }}</strong> dari <strong class="text-n-900">{{ $journals->total() }}</strong> jurnal
+<div class="mb-6 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <x-tabs :items="$filterTabs" :active="$statusFilter" />
+        <div class="text-sm text-n-700 num-tabular">
+            Menampilkan <strong class="text-n-900">{{ $journals->count() }}</strong> dari <strong class="text-n-900">{{ $journals->total() }}</strong> jurnal
+        </div>
+    </div>
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <x-tabs :items="$docTypeTabs" :active="$docTypeFilter" />
+
+        <form method="GET" action="{{ route('journals.validation') }}" class="flex flex-wrap items-center gap-2">
+            <input type="hidden" name="status" value="{{ $statusFilter }}">
+            <input type="hidden" name="document_type" value="{{ $docTypeFilter }}">
+            <label for="val-from" class="sr-only">Dari tanggal</label>
+            <x-input id="val-from" type="date" name="from" value="{{ $fromFilter ?? '' }}" class="!w-auto" title="Dari tanggal" />
+            <span class="text-sm text-n-600">s/d</span>
+            <label for="val-to" class="sr-only">Sampai tanggal</label>
+            <x-input id="val-to" type="date" name="to" value="{{ $toFilter ?? '' }}" class="!w-auto" title="Sampai tanggal" />
+            <label for="val-q" class="sr-only">Cari guru atau materi</label>
+            <x-input id="val-q" name="q" value="{{ $search ?? '' }}" placeholder="Cari guru / topik..." class="!w-48" />
+            <x-button type="submit" variant="secondary" size="sm" icon="search">Filter</x-button>
+            @if (! empty($fromFilter) || ! empty($toFilter) || ! empty($search))
+                <x-button variant="ghost" size="sm" :href="route('journals.validation', ['status' => $statusFilter, 'document_type' => $docTypeFilter])">Reset</x-button>
+            @endif
+        </form>
     </div>
 </div>
 
 @if ($journals->isEmpty())
     <x-card>
-        <x-empty-state icon="check-double" title="Tidak ada jurnal pada filter ini" description="Semua jurnal pada status terpilih telah diproses atau belum ada kiriman baru dari guru." />
+        <x-empty-state icon="check-double" title="Tidak ada jurnal pada filter ini" description="Semua jurnal pada status dan jenis terpilih telah diproses atau belum ada kiriman baru." />
     </x-card>
 @else
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {{-- Kolom Kiri: Daftar Antrean --}}
         <div class="lg:col-span-5 space-y-3" role="listbox" aria-label="Daftar jurnal menunggu tinjauan">
             @foreach ($journals as $idx => $j)
-                @php($isSelected = $idx === 0)
+                @php
+                    $isSelected = $idx === 0;
+                    $isCocur = $j instanceof \App\Models\CocurricularJournal;
+                    $itemKey = ($isCocur ? 'c-' : 't-') . $j->id;
+                    $typeBadge = $isCocur ? 'Kokurikuler' : ($j->kind === 'perwalian' ? 'Perwalian' : 'Pelajaran');
+                    $typeTone = $isCocur ? 'brand' : ($j->kind === 'perwalian' ? 'info' : 'neutral');
+                @endphp
                 <button type="button"
-                    data-validation-item="{{ $j->id }}"
+                    data-validation-item="{{ $itemKey }}"
                     role="option"
                     aria-selected="{{ $isSelected ? 'true' : 'false' }}"
-                    class="card-interactive w-full text-left rounded-[14px] border p-4 cursor-pointer {{ $isSelected ? 'bg-brand-50 border-brand-600 ring-1 ring-brand-600' : 'bg-surface border-n-200 hover:border-n-400' }}">
+                    class="card-interactive w-full text-left rounded-[var(--radius-card)] border p-4 cursor-pointer {{ $isSelected ? 'bg-brand-50 border-brand-600 ring-1 ring-brand-600' : 'bg-surface border-n-200 hover:border-n-400' }}">
                     <div class="flex items-start justify-between gap-2.5">
                         <div class="min-w-0">
-                            <div class="text-base font-bold text-n-900 truncate">{{ $j->classGroup->name }} — {{ $j->subject->name }}</div>
-                            <div class="mt-0.5 text-sm text-n-700 truncate">{{ $j->teacher?->name ?? 'Guru tidak tercatat' }}</div>
+                            <div class="text-base font-bold text-n-900 truncate">{{ $j->documentTitle() }}</div>
+                            <div class="mt-0.5 text-sm text-n-700 truncate">{{ $j->teacher?->name ?? 'Pelaksana tidak tercatat' }}</div>
                         </div>
                         <x-journal-status :status="$j->status" />
                     </div>
 
                     <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-n-600 num-tabular">
-                        <span>{{ $j->date->format('d M Y') }} · Jam {{ $j->period_start }}–{{ $j->period_end }}</span>
-                        <x-session-status :status="$j->session_status" :reason="$j->absence_reason" />
+                        <span class="inline-flex items-center gap-2">
+                            <x-status-badge :tone="$typeTone" icon="book">{{ $typeBadge }}</x-status-badge>
+                            <span>{{ $j->date->translatedFormat('d M Y') }}</span>
+                        </span>
+                        @if (! $isCocur)
+                            <x-session-status :status="$j->session_status" :reason="$j->absence_reason" />
+                        @endif
                     </div>
 
-                    @if ($j->topic)
+                    @if (! $isCocur && $j->topic)
                         <p class="mt-2.5 text-sm text-n-800 line-clamp-1">
                             <span class="font-semibold">Materi:</span> {{ $j->topic }}
+                        </p>
+                    @elseif ($isCocur && $j->activity)
+                        <p class="mt-2.5 text-sm text-n-800 line-clamp-1">
+                            <span class="font-semibold">Kegiatan:</span> {{ $j->activity }}
                         </p>
                     @endif
                 </button>
@@ -73,64 +116,60 @@
         {{-- Kolom Kanan: Panel Detail & Keputusan --}}
         <div id="validation-detail-panel" class="lg:col-span-7 lg:sticky lg:top-20">
             @foreach ($journals as $idx => $j)
-                <div data-validation-detail="{{ $j->id }}" class="{{ $idx === 0 ? '' : 'hidden' }} ui-fade-in bg-surface border border-n-200 rounded-[14px] shadow-[var(--shadow-card)] overflow-hidden">
+                @php
+                    $isCocur = $j instanceof \App\Models\CocurricularJournal;
+                    $itemKey = ($isCocur ? 'c-' : 't-') . $j->id;
+                    $typeBadge = $isCocur ? 'Kokurikuler' : ($j->kind === 'perwalian' ? 'Perwalian' : 'Pelajaran');
+                    $typeTone = $isCocur ? 'brand' : ($j->kind === 'perwalian' ? 'info' : 'neutral');
+                @endphp
+                <div data-validation-detail="{{ $itemKey }}" class="{{ $idx === 0 ? '' : 'hidden' }} ui-fade-in bg-surface border border-n-200 rounded-[var(--radius-card)] shadow-[var(--shadow-card)] overflow-hidden">
                     <div class="px-5 py-4 border-b border-n-200 bg-n-50/70 flex flex-wrap items-start justify-between gap-3">
                         <div class="space-y-1 min-w-0">
                             <div class="text-sm font-semibold text-brand-700 num-tabular">
-                                {{ $j->date->translatedFormat('l, d F Y') }} &bull; Jam ke-{{ $j->period_start }}–{{ $j->period_end }} ({{ substr((string) $j->starts_at, 0, 5) }}–{{ substr((string) $eAt = $j->ends_at, 0, 5) }})
+                                {{ $j->documentSubtitle() }}
                             </div>
-                            <h2 class="text-[1.25rem] sm:text-[1.375rem] font-bold text-n-900 leading-snug">{{ $j->classGroup->name }} — {{ $j->subject->name }}</h2>
+                            <h2 class="text-[1.25rem] sm:text-[1.375rem] font-bold text-n-900 leading-snug">{{ $j->documentTitle() }}</h2>
                             <div class="text-sm text-n-700">
-                                Pelaksana: <strong>{{ $j->teacher?->name ?? '—' }}</strong> ({{ $j->teacher?->employee_no ?? '—' }}) &bull; Ruang: <strong>{{ $j->room ?: '—' }}</strong>
+                                Pelaksana: <strong>{{ $j->teacher?->name ?? '—' }}</strong> ({{ $j->teacher?->employee_no ?? '—' }})
+                                @if (! $isCocur)
+                                    &bull; Ruang: <strong>{{ $j->room ?: '—' }}</strong>
+                                @else
+                                    &bull; Lokasi: <strong>{{ $j->location ?: '—' }}</strong>
+                                @endif
                             </div>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
+                            <x-status-badge :tone="$typeTone" icon="book">{{ $typeBadge }}</x-status-badge>
                             <x-journal-status :status="$j->status" />
-                            <x-session-status :status="$j->session_status" :reason="$j->absence_reason" />
+                            @if (! $isCocur)
+                                <x-session-status :status="$j->session_status" :reason="$j->absence_reason" />
+                            @endif
                         </div>
                     </div>
 
                     <div class="p-5 space-y-5 text-base">
-                        <div>
-                            <div class="text-sm font-semibold text-n-700 mb-1.5">Materi / Topik Pembelajaran</div>
-                            <div class="rounded-[10px] bg-n-50 border border-n-200 px-4 py-3 font-semibold text-n-900 leading-relaxed">
-                                {{ $j->topic ?: '— (Tidak diisi)' }}
+                        @if (! $isCocur)
+                            @if ($j->cocurricularSession)
+                                <x-alert variant="info" icon="calendar" title="Tautan Sesi Kokurikuler">
+                                    {{ $j->cocurricularSession->title }} ({{ $j->cocurricularSession->date?->translatedFormat('d M Y') }}){{ $j->cocurricularSession->status === 'cancelled' ? ' [DIBATALKAN]' : '' }}
+                                </x-alert>
+                            @endif
+                            <div>
+                                <div class="text-sm font-semibold text-n-700 mb-1.5">Materi / Topik Pembelajaran</div>
+                                <div class="rounded-[10px] bg-n-50 border border-n-200 px-4 py-3 font-semibold text-n-900 leading-relaxed">
+                                    {{ $j->topic ?: '— (Tidak diisi)' }}
+                                </div>
                             </div>
-                        </div>
+                        @else
+                            <div class="text-sm text-n-700">
+                                <strong>Rombel Peserta:</strong> {{ implode(', ', $j->class_group_names ?? []) ?: '—' }}
+                            </div>
+                        @endif
 
                         <div>
                             <div class="text-sm font-semibold text-n-700 mb-1.5">Uraian Kegiatan</div>
                             <div class="rounded-[10px] bg-n-50 border border-n-200 px-4 py-3 text-n-900 whitespace-pre-line leading-[1.6]">{{ $j->activity ?: '—' }}</div>
                         </div>
-
-                        @if ($j->method || $j->objective || $j->resources || $j->notes)
-                            <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-sm">
-                                @if ($j->method)
-                                    <div class="rounded-lg border border-n-200 p-3.5">
-                                        <dt class="font-semibold text-n-600">Metode</dt>
-                                        <dd class="mt-1 text-n-900">{{ $j->method }}</dd>
-                                    </div>
-                                @endif
-                                @if ($j->resources)
-                                    <div class="rounded-lg border border-n-200 p-3.5">
-                                        <dt class="font-semibold text-n-600">Media / Sumber</dt>
-                                        <dd class="mt-1 text-n-900">{{ $j->resources }}</dd>
-                                    </div>
-                                @endif
-                                @if ($j->objective)
-                                    <div class="rounded-lg border border-n-200 p-3.5 sm:col-span-2">
-                                        <dt class="font-semibold text-n-600">Tujuan Pembelajaran</dt>
-                                        <dd class="mt-1 text-n-900">{{ $j->objective }}</dd>
-                                    </div>
-                                @endif
-                                @if ($j->notes)
-                                    <div class="rounded-lg border border-n-200 p-3.5 sm:col-span-2">
-                                        <dt class="font-semibold text-n-600">Catatan Tambahan</dt>
-                                        <dd class="mt-1 text-n-900">{{ $j->notes }}</dd>
-                                    </div>
-                                @endif
-                            </dl>
-                        @endif
 
                         @if ($j->validation_note)
                             <x-alert variant="{{ $j->status === 'returned' ? 'warn' : 'ok' }}" title="Catatan Validasi Sebelumnya">
@@ -140,7 +179,7 @@
                     </div>
 
                     <div class="px-5 py-4 border-t border-n-200 bg-n-50 flex flex-wrap items-center justify-between gap-3">
-                        <x-button variant="secondary" size="sm" :href="route('journals.show', $j)" icon="eye">
+                        <x-button variant="secondary" size="sm" :href="$j->detailUrl()" icon="eye">
                             Pantau Detail Lengkap
                         </x-button>
 
@@ -148,27 +187,26 @@
                             <div class="flex flex-wrap items-center gap-3">
                                 <x-button type="button" variant="danger-outline" icon="uturn"
                                     onclick="openConfirmModal({
-                                        formId: 'return-form-{{ $j->id }}',
-                                        title: 'Kembalikan Jurnal ke Guru',
-                                        summary: '{{ $j->classGroup->name }} — {{ $j->subject->name }} ({{ $j->teacher?->name }})',
-                                        message: 'Guru akan menerima catatan perbaikan Anda dan harus mengesahkan ulang jurnalnya.',
-                                        submitLabel: 'Kembalikan ke Guru',
+                                        formId: 'return-form-{{ $itemKey }}',
+                                        title: 'Kembalikan Jurnal ke Pelaksana',
+                                        summary: '{{ $j->documentTitle() }} ({{ $j->teacher?->name }})',
+                                        message: 'Guru/fasilitator akan menerima catatan perbaikan Anda dan harus mengesahkan ulang jurnalnya.',
+                                        submitLabel: 'Kembalikan',
                                         variant: 'danger',
                                         showNote: true,
                                         requireNote: true,
                                         noteFieldName: 'validation_note',
-                                        noteLabel: 'Catatan Revisi',
-                                        notePlaceholder: 'Contoh: Lengkapi uraian langkah praktik atau penugasan pada jurnal...'
+                                        noteLabel: 'Catatan Revisi'
                                     })">
-                                    Kembalikan ke Guru…
+                                    Kembalikan…
                                 </x-button>
 
                                 <x-button type="button" variant="success" icon="check-double"
                                     onclick="openConfirmModal({
-                                        formId: 'validate-form-{{ $j->id }}',
+                                        formId: 'validate-form-{{ $itemKey }}',
                                         title: 'Validasi & Kunci Jurnal',
-                                        summary: '{{ $j->classGroup->name }} — {{ $j->subject->name }} ({{ $j->teacher?->name }})',
-                                        message: 'Jurnal akan divalidasi sebagai bukti pelaksanaan pembelajaran resmi dan dikunci permanen.',
+                                        summary: '{{ $j->documentTitle() }} ({{ $j->teacher?->name }})',
+                                        message: 'Jurnal akan divalidasi sebagai bukti pelaksanaan resmi dan dikunci permanen.',
                                         submitLabel: 'Ya, Validasi Jurnal',
                                         variant: 'ok',
                                         showNote: true,
@@ -189,12 +227,19 @@
     {{-- Hidden Forms di luar DOM switching --}}
     @foreach ($journals as $j)
         @if ($j->status === 'signed')
-            <form id="validate-form-{{ $j->id }}" method="POST" action="{{ route('journals.validate', $j) }}" class="hidden">
+            @php
+                $isCocur = $j instanceof \App\Models\CocurricularJournal;
+                $itemKey = ($isCocur ? 'c-' : 't-') . $j->id;
+                $actionUrl = $isCocur
+                    ? route('cocurricular.journal.validate', $j)
+                    : route('journals.validate', $j);
+            @endphp
+            <form id="validate-form-{{ $itemKey }}" method="POST" action="{{ $actionUrl }}" class="hidden">
                 @csrf
                 <input type="hidden" name="decision" value="validate">
                 <input type="hidden" name="validation_note" value="">
             </form>
-            <form id="return-form-{{ $j->id }}" method="POST" action="{{ route('journals.validate', $j) }}" class="hidden">
+            <form id="return-form-{{ $itemKey }}" method="POST" action="{{ $actionUrl }}" class="hidden">
                 @csrf
                 <input type="hidden" name="decision" value="return">
                 <input type="hidden" name="validation_note" value="">
@@ -248,14 +293,12 @@
                 const modal = document.getElementById('confirm-modal');
                 if (modal && !modal.classList.contains('hidden')) return;
 
-                if (e.key === 'j' || e.key === 'J') {
+                if (e.key === 'j' || e.key === 'J' || e.key === 'ArrowDown') {
                     e.preventDefault();
-                    selectIndex(Math.min(activeIdx + 1, items.length - 1));
-                    items[activeIdx]?.scrollIntoView({ block: 'nearest' });
-                } else if (e.key === 'k' || e.key === 'K') {
+                    selectIndex(Math.min(items.length - 1, activeIdx + 1));
+                } else if (e.key === 'k' || e.key === 'K' || e.key === 'ArrowUp') {
                     e.preventDefault();
-                    selectIndex(Math.max(activeIdx - 1, 0));
-                    items[activeIdx]?.scrollIntoView({ block: 'nearest' });
+                    selectIndex(Math.max(0, activeIdx - 1));
                 }
             });
         })();

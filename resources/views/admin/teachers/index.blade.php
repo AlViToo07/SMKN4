@@ -21,33 +21,41 @@
 <x-card title="Tambah Data Guru" class="mb-6">
     <form method="POST" action="{{ route('admin.teachers.store') }}" class="space-y-4">
         @csrf
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
-            <x-field label="NIP / Kode Guru" for="t-nip" name="employee_no" :required="true">
-                <x-input id="t-nip" name="employee_no" placeholder="NIP / NUPTK" required />
-            </x-field>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-4">
+                <x-field label="NIP / Kode Guru" for="t-nip" name="employee_no" :required="true">
+                    <x-input id="t-nip" name="employee_no" placeholder="Nomor Induk Pegawai / NUPTK" required />
+                </x-field>
+            </div>
 
-            <div class="lg:col-span-2">
-                <x-field label="Nama Lengkap &amp; Gelar" for="t-name" name="name" :required="true">
+            <div class="lg:col-span-5">
+                <x-field label="Nama Lengkap & Gelar" for="t-name" name="name" :required="true">
                     <x-input id="t-name" name="name" placeholder="Contoh: Budi Santoso, S.Pd" required />
                 </x-field>
             </div>
 
-            <x-field label="Email" for="t-email" name="email" :optional="true">
-                <x-input id="t-email" type="email" name="email" placeholder="nama@smkn4.sch.id" />
-            </x-field>
+            <div class="lg:col-span-3">
+                <x-field label="No. HP" for="t-phone" name="phone" :optional="true">
+                    <x-input id="t-phone" name="phone" placeholder="08xxxxxxxxxx" />
+                </x-field>
+            </div>
 
-            <x-field label="No. HP" for="t-phone" name="phone" :optional="true">
-                <x-input id="t-phone" name="phone" placeholder="08..." />
-            </x-field>
+            <div class="lg:col-span-5">
+                <x-field label="Email" for="t-email" name="email" :optional="true">
+                    <x-input id="t-email" type="email" name="email" placeholder="nama@smkn4.sch.id" />
+                </x-field>
+            </div>
 
-            <x-field label="Hubungkan ke Akun" for="t-user" name="user_id" :optional="true">
-                <x-select id="t-user" name="user_id">
-                    <option value="">-- Tanpa Akun --</option>
-                    @foreach ($availableUsers as $u)
-                        <option value="{{ $u->id }}">{{ $u->name }} ({{ $u->email }})</option>
-                    @endforeach
-                </x-select>
-            </x-field>
+            <div class="sm:col-span-2 lg:col-span-7">
+                <x-field label="Hubungkan ke Akun" for="t-user" name="user_id" :optional="true" hint="Hanya akun non-Admin yang belum terhubung ke profil guru.">
+                    <x-select id="t-user" name="user_id">
+                        <option value="">-- Tanpa Akun --</option>
+                        @foreach ($availableUsers as $u)
+                            <option value="{{ $u->id }}">{{ $u->name }} ({{ $u->email }})</option>
+                        @endforeach
+                    </x-select>
+                </x-field>
+            </div>
         </div>
 
         <div class="pt-3 border-t border-n-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -80,11 +88,31 @@
                     <div class="text-n-600">{{ $teacher->phone ?: '—' }}</div>
                 </td>
                 <td class="px-5 py-4">
-                    @if ($teacher->user)
-                        <x-status-badge tone="ok" icon="check-circle">{{ $teacher->user->email }}</x-status-badge>
-                    @else
-                        <x-status-badge tone="neutral" icon="clock">Belum terhubung</x-status-badge>
-                    @endif
+                    <form method="POST" action="{{ route('admin.teachers.update', $teacher) }}" class="flex flex-wrap items-center gap-2">
+                        @csrf @method('PUT')
+                        <input type="hidden" name="employee_no" value="{{ $teacher->employee_no }}">
+                        <input type="hidden" name="name" value="{{ $teacher->name }}">
+                        <input type="hidden" name="email" value="{{ $teacher->email }}">
+                        <input type="hidden" name="phone" value="{{ $teacher->phone }}">
+                        @if ($teacher->active)
+                            <input type="hidden" name="active" value="1">
+                        @endif
+                        <select name="user_id" aria-label="Akun login untuk {{ $teacher->name }}"
+                            class="min-h-10 max-w-xs rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:border-brand-600 focus:outline-none">
+                            <option value="">-- Tanpa Akun --</option>
+                            @if ($teacher->user)
+                                <option value="{{ $teacher->user->id }}" selected>
+                                    {{ $teacher->user->name }} ({{ $teacher->user->email }})
+                                </option>
+                            @endif
+                            @foreach ($availableUsers as $u)
+                                <option value="{{ $u->id }}">{{ $u->name }} ({{ $u->email }})</option>
+                            @endforeach
+                        </select>
+                        <button type="submit" class="min-h-10 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                            Simpan
+                        </button>
+                    </form>
                 </td>
                 <td class="px-5 py-4 text-right">
                     <button type="button"
@@ -116,4 +144,23 @@
 </x-table>
 
 <x-pagination :paginator="$teachers" />
+
+@if (($trashedTeachers ?? collect())->isNotEmpty())
+    <x-card class="mt-6" title="Arsip Data Guru Dinonaktifkan ({{ $trashedTeachers->count() }})">
+        <div class="divide-y divide-n-200 text-sm">
+            @foreach ($trashedTeachers as $tt)
+                <div class="py-2.5 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <strong class="text-n-900">{{ $tt->name }}</strong>
+                        <span class="font-mono text-n-600">({{ $tt->employee_no }})</span>
+                    </div>
+                    <form method="POST" action="{{ route('admin.teachers.restore', $tt->id) }}">
+                        @csrf
+                        <x-button type="submit" size="sm" variant="secondary" icon="undo">Pulihkan</x-button>
+                    </form>
+                </div>
+            @endforeach
+        </div>
+    </x-card>
+@endif
 @endsection

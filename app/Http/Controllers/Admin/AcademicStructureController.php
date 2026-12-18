@@ -9,16 +9,26 @@ use App\Models\Program;
 use App\Models\Semester;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class AcademicStructureController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $holidaySemesterId = $request->query('holiday_semester_id');
+
         return view('admin.academic.index', [
             'academicYears' => AcademicYear::query()->with('semesters')->orderByDesc('starts_on')->get(),
             'programs' => Program::query()->orderBy('code')->get(),
-            'holidays' => Holiday::query()->with('semester.academicYear')->orderByDesc('date')->limit(50)->get(),
+            'trashedPrograms' => Program::onlyTrashed()->orderBy('code')->get(),
+            'holidays' => Holiday::query()
+                ->when($holidaySemesterId, fn ($q) => $q->where('semester_id', (int) $holidaySemesterId))
+                ->with('semester.academicYear')
+                ->orderByDesc('date')
+                ->paginate(20)
+                ->withQueryString(),
+            'holidaySemesterId' => $holidaySemesterId,
             'semesters' => Semester::query()->with('academicYear')->orderByDesc('starts_on')->get(),
             'holidayTypes' => Holiday::TYPES,
         ]);
@@ -41,6 +51,23 @@ class AcademicStructureController extends Controller
         ]);
 
         return back()->with('success', 'Tahun ajaran berhasil ditambahkan.');
+    }
+
+    public function updateAcademicYear(Request $request, AcademicYear $academicYear): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:20', Rule::unique('academic_years', 'name')->ignore($academicYear->id)],
+            'starts_on' => ['required', 'date'],
+            'ends_on' => ['required', 'date', 'after:starts_on'],
+        ]);
+
+        $academicYear->update([
+            'name' => $validated['name'],
+            'starts_on' => $validated['starts_on'],
+            'ends_on' => $validated['ends_on'],
+        ]);
+
+        return back()->with('success', "Tahun ajaran {$academicYear->name} berhasil diperbarui.");
     }
 
     public function setCurrentAcademicYear(AcademicYear $academicYear): RedirectResponse
@@ -75,6 +102,21 @@ class AcademicStructureController extends Controller
         return back()->with('success', 'Semester berhasil disimpan.');
     }
 
+    public function updateSemester(Request $request, Semester $semester): RedirectResponse
+    {
+        $validated = $request->validate([
+            'starts_on' => ['required', 'date'],
+            'ends_on' => ['required', 'date', 'after:starts_on'],
+        ]);
+
+        $semester->update([
+            'starts_on' => $validated['starts_on'],
+            'ends_on' => $validated['ends_on'],
+        ]);
+
+        return back()->with('success', "Rentang tanggal Semester {$semester->name} berhasil diperbarui.");
+    }
+
     public function setCurrentSemester(Semester $semester): RedirectResponse
     {
         $semester->update(['is_current' => true]);
@@ -103,6 +145,14 @@ class AcademicStructureController extends Controller
         $program->delete();
 
         return back()->with('success', 'Program keahlian berhasil dihapus (soft delete).');
+    }
+
+    public function restoreProgram(int $programId): RedirectResponse
+    {
+        $program = Program::onlyTrashed()->findOrFail($programId);
+        $program->restore();
+
+        return back()->with('success', "Program keahlian {$program->code} berhasil dipulihkan.");
     }
 
     public function storeHoliday(Request $request): RedirectResponse

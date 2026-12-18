@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             SimpjSeeder::class,
+            DemoScenarioSeeder::class,
         ]);
     }
 }

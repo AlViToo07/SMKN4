@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Contracts\Signable;
 use App\Models\SignoffLog;
 use App\Models\TeacherJournal;
 use App\Models\User;
@@ -10,37 +11,20 @@ use Illuminate\Validation\ValidationException;
 
 class SignoffService
 {
-    public function signTeacherJournal(
-        TeacherJournal $journal,
+    public function sign(
+        Signable $document,
         User $user,
         ?string $ip = null,
         ?string $note = null,
         bool $onBehalf = false
-    ): TeacherJournal {
-        if (! $journal->isEditable()) {
+    ): Signable {
+        if (! $document->isEditable()) {
             throw ValidationException::withMessages([
                 'status' => 'Jurnal tidak berada pada status yang dapat disahkan.',
             ]);
         }
 
-        if ($journal->session_status === TeacherJournal::SESSION_TEACHER_ABSENT) {
-            if (trim((string) $journal->absence_reason) === '') {
-                throw ValidationException::withMessages([
-                    'absence_reason' => 'Alasan ketidakhadiran guru wajib dipilih.',
-                ]);
-            }
-        } else {
-            if (trim((string) $journal->topic) === '' || trim((string) $journal->activity) === '') {
-                throw ValidationException::withMessages([
-                    'topic' => 'Materi dan uraian kegiatan wajib diisi sebelum mengesahkan jurnal.',
-                ]);
-            }
-            if (! $journal->teacher_id) {
-                throw ValidationException::withMessages([
-                    'teacher_id' => 'Guru pelaksana wajib diisi.',
-                ]);
-            }
-        }
+        $document->validateReadyForSign();
 
         if ($onBehalf && trim((string) $note) === '') {
             throw ValidationException::withMessages([
@@ -48,31 +32,29 @@ class SignoffService
             ]);
         }
 
-        return DB::transaction(function () use ($journal, $user, $ip, $note, $onBehalf): TeacherJournal {
+        return DB::transaction(function () use ($document, $user, $ip, $note, $onBehalf): Signable {
             $action = match (true) {
-                $journal->status === TeacherJournal::STATUS_RETURNED => SignoffLog::ACTION_RESIGN,
+                $document->documentStatus() === TeacherJournal::STATUS_RETURNED => SignoffLog::ACTION_RESIGN,
                 $onBehalf => SignoffLog::ACTION_SIGN_ON_BEHALF,
                 default => SignoffLog::ACTION_SIGN,
             };
 
-            $journal->status = TeacherJournal::STATUS_SIGNED;
-            $journal->signed_at = now();
-            $journal->save();
+            $document->applySignoff(TeacherJournal::STATUS_SIGNED);
 
-            $this->writeLog($journal->id, $user, $action, $journal->contentHash(), $ip, $note);
+            $this->writeLog($document, $user, $action, $document->contentHash(), $ip, $note);
 
-            return $journal->fresh();
+            return $document->fresh();
         });
     }
 
-    public function validateTeacherJournal(
-        TeacherJournal $journal,
+    public function validateDecision(
+        Signable $document,
         User $validator,
         string $decision,
         ?string $validationNote = null,
         ?string $ip = null
-    ): TeacherJournal {
-        if ($journal->status !== TeacherJournal::STATUS_SIGNED) {
+    ): Signable {
+        if ($document->documentStatus() !== TeacherJournal::STATUS_SIGNED) {
             throw ValidationException::withMessages([
                 'status' => 'Hanya jurnal berstatus disahkan yang dapat divalidasi atau dikembalikan.',
             ]);
@@ -90,30 +72,54 @@ class SignoffService
             ]);
         }
 
-        return DB::transaction(function () use ($journal, $validator, $decision, $validationNote, $ip): TeacherJournal {
-            $journal->validated_by = $validator->id;
-            $journal->validated_at = now();
-            $journal->validation_note = $validationNote;
-            $journal->status = $decision === 'validate'
+        return DB::transaction(function () use ($document, $validator, $decision, $validationNote, $ip): Signable {
+            $nextStatus = $decision === 'validate'
                 ? TeacherJournal::STATUS_VALIDATED
                 : TeacherJournal::STATUS_RETURNED;
-            $journal->save();
+
+            $document->applySignoff($nextStatus, $validator, $validationNote);
 
             $this->writeLog(
-                $journal->id,
+                $document,
                 $validator,
                 $decision === 'validate' ? SignoffLog::ACTION_VALIDATE : SignoffLog::ACTION_RETURN,
-                $journal->contentHash(),
+                $document->contentHash(),
                 $ip,
                 $validationNote
             );
 
-            return $journal->fresh();
+            return $document->fresh();
         });
     }
 
+    public function signTeacherJournal(
+        TeacherJournal $journal,
+        User $user,
+        ?string $ip = null,
+        ?string $note = null,
+        bool $onBehalf = false
+    ): TeacherJournal {
+        /** @var TeacherJournal $signed */
+        $signed = $this->sign($journal, $user, $ip, $note, $onBehalf);
+
+        return $signed;
+    }
+
+    public function validateTeacherJournal(
+        TeacherJournal $journal,
+        User $validator,
+        string $decision,
+        ?string $validationNote = null,
+        ?string $ip = null
+    ): TeacherJournal {
+        /** @var TeacherJournal $validated */
+        $validated = $this->validateDecision($journal, $validator, $decision, $validationNote, $ip);
+
+        return $validated;
+    }
+
     private function writeLog(
-        int $journalId,
+        Signable $document,
         User $user,
         string $action,
         string $contentHash,
@@ -121,8 +127,8 @@ class SignoffService
         ?string $note
     ): SignoffLog {
         return SignoffLog::query()->create([
-            'document_type' => 'teacher_journal',
-            'document_id' => $journalId,
+            'document_type' => $document->documentType(),
+            'document_id' => $document->getKey(),
             'user_id' => $user->id,
             'name_snapshot' => $user->name,
             'role' => $this->resolvePrimaryRole($user),

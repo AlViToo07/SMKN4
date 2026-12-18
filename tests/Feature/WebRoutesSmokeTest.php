@@ -29,10 +29,10 @@ class WebRoutesSmokeTest extends TestCase
         $this->assertTrue($kepsek->hasRole('kepsek'));
         $this->assertTrue($budi->hasRole('guru'));
 
-        $this->get('/login')->assertOk();
+        $this->get('/login')->assertOk()->assertSee('data-theme-toggle', false);
 
         // Admin master data routes
-        $this->actingAs($admin)->get('/dashboard')->assertOk();
+        $this->actingAs($admin)->get('/dashboard')->assertOk()->assertSee('data-theme-toggle', false);
         $this->actingAs($admin)->get('/admin/academic')->assertOk();
         $this->actingAs($admin)->get('/admin/teachers')->assertOk();
         $this->actingAs($admin)->get('/admin/class-groups')->assertOk();
@@ -45,7 +45,7 @@ class WebRoutesSmokeTest extends TestCase
         $this->actingAs($admin)->get('/monitoring/teachers')->assertForbidden();
 
         // Waka Kurikulum & Kepsek monitoring & validation routes
-        $this->actingAs($waka)->get('/dashboard')->assertOk();
+        $this->actingAs($waka)->get('/dashboard')->assertOk()->assertSee('data-theme-toggle', false);
         $this->actingAs($waka)->get('/journals')->assertOk();
         $this->actingAs($waka)->get('/journals/validation')->assertOk();
         $this->actingAs($waka)->get('/monitoring/teachers')
@@ -61,7 +61,7 @@ class WebRoutesSmokeTest extends TestCase
         $this->actingAs($waka)->get('/logs')->assertOk();
         $this->actingAs($waka)->get('/admin/teachers')->assertForbidden();
 
-        $this->actingAs($kepsek)->get('/journals/validation')->assertOk();
+        $this->actingAs($kepsek)->get('/journals/validation')->assertOk()->assertSee('data-theme-toggle', false);
         $this->actingAs($kepsek)->get('/monitoring/teachers')
             ->assertOk()
             ->assertDontSee('Export Excel (.xlsx)');
@@ -70,7 +70,7 @@ class WebRoutesSmokeTest extends TestCase
         $this->actingAs($kepsek)->get('/admin/teachers')->assertForbidden();
 
         // Guru routes
-        $this->actingAs($budi)->get('/dashboard')->assertOk();
+        $this->actingAs($budi)->get('/dashboard')->assertOk()->assertSee('data-theme-toggle', false);
         $this->actingAs($budi)->get('/journals')->assertOk();
         $this->actingAs($budi)->get('/journals/create')->assertOk();
         $this->actingAs($budi)->get('/journals/validation')->assertForbidden();

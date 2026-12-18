@@ -6,14 +6,14 @@
 @include('admin.partials.nav')
 
 <x-page-header
-    title="Wizard Import Excel Data Master &amp; Jadwal"
+    title="Wizard Import Excel Data Master & Jadwal"
     breadcrumb="Import Excel"
     subtitle="Unggah spreadsheet ke area staging, periksa hasil validasi baris demi baris, lalu konfirmasi." />
 
 {{-- Stepper Wizard 4 Tahap --}}
 <ol aria-label="Tahapan import Excel" class="mb-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
     <li class="rounded-[12px] border border-brand-600 bg-brand-50 p-3.5 flex items-center gap-3">
-        <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-surface">1</span>
+        <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-white">1</span>
         <div>
             <div class="text-sm font-bold text-brand-900">Unggah File</div>
             <div class="text-sm text-brand-800">Pilih tipe &amp; berkas .xlsx/.csv</div>
@@ -89,6 +89,12 @@
 </div>
 
 <x-card title="Riwayat Batch Import" :padding="false">
+    <x-slot:headerAction>
+        <form method="POST" action="{{ route('admin.imports.prune') }}" onsubmit="return confirm('Bersihkan batch dibatalkan/gagal yang berumur lebih dari 7 hari?')">
+            @csrf
+            <x-button type="submit" size="sm" variant="ghost" icon="trash">Bersihkan Batch Lama</x-button>
+        </form>
+    </x-slot:headerAction>
     <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-n-200 text-[0.9375rem] leading-[1.5] text-left">
             <thead class="bg-n-50 text-sm font-semibold text-n-700 sticky top-0">

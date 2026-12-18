@@ -16,7 +16,7 @@
     <div class="text-[0.9375rem] font-semibold text-n-800">{{ $label }}</div>
     <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 rounded-[10px] border-[1.5px] border-dashed border-n-400 bg-n-50 px-4 py-3 min-h-12">
         <div class="flex items-center gap-3 min-w-0">
-            <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-surface" aria-hidden="true">
+            <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-white" aria-hidden="true">
                 {{ $initials ?: 'GR' }}
             </span>
             <div class="min-w-0">

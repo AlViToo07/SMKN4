@@ -15,7 +15,10 @@
     $isSelfTeacher = $actualTeacher && auth()->user()->teacher?->id === $actualTeacher->id;
 
     $currentSession = old('session_status', $journal?->session_status ?? ($schedule?->teacher_id ? 'held' : 'replaced'));
-    $isAbsentInitial = $currentSession === 'teacher_absent' || filled(old('absence_reason', $journal?->absence_reason));
+    $isAbsentInitial = \App\Support\SessionStatus::requiresReason($currentSession) || filled(old('absence_reason', $journal?->absence_reason));
+    $isActivityInitial = \App\Support\SessionStatus::requiresSessionLink($currentSession) || filled(old('cocurricular_session_id', $journal?->cocurricular_session_id));
+    $linkedCancelled = $journal?->cocurricularSession?->status === 'cancelled';
+    $sessionClientRules = \App\Support\SessionStatus::clientRules();
     $hasOptionalValues = filled(old('method', $journal?->method))
         || filled(old('objective', $journal?->objective))
         || filled(old('resources', $journal?->resources))
@@ -39,6 +42,17 @@
             @endif
         </x-slot:badge>
     </x-page-header>
+
+    {{-- Banner Sesi Kokurikuler Dibatalkan --}}
+    @if ($linkedCancelled)
+        <x-alert variant="warn" icon="warn" title="Perlu Ditinjau: Sesi Kokurikuler Dibatalkan" class="mb-5">
+            Sesi kokurikuler <strong>{{ $journal->cocurricularSession?->title }}</strong> yang ditautkan ke jurnal ini telah dibatalkan
+            @if ($journal->cocurricularSession?->cancel_reason)
+                dengan alasan: "{{ $journal->cocurricularSession->cancel_reason }}"
+            @endif
+            . Silakan sesuaikan kembali status sesi jurnal ini.
+        </x-alert>
+    @endif
 
     {{-- Banner Dikembalikan untuk Revisi --}}
     @if ($journal && $journal->status === 'returned' && $journal->validation_note)
@@ -69,7 +83,7 @@
             <input type="hidden" name="date" value="{{ $date->toDateString() }}">
         @endif
 
-        <x-card title="Pelaksanaan &amp; Materi Pembelajaran">
+        <x-card title="Pelaksanaan & Materi Pembelajaran">
             <div class="space-y-5">
                 {{-- Guru Pelaksana Aktual WAJIB read-only (Pasal II, tanpa input teacher_id) --}}
                 <x-locked-teacher
@@ -104,11 +118,24 @@
                     </x-field>
                 </div>
 
-                <x-field label="Materi / Topik Pembelajaran" for="topic" name="topic" :required="$editable">
+                <div id="cocurricular-session-wrap" class="{{ $isActivityInitial ? '' : 'hidden' }} rounded-[12px] border border-brand-200 bg-brand-50/70 p-4 space-y-2">
+                    <x-field label="Tautan Sesi Kokurikuler" for="cocurricular_session_id" name="cocurricular_session_id" :required="$editable" hint="Hanya memuat sesi kokurikuler yang diikuti rombel ini pada tanggal dan jam yang beririsan.">
+                        <x-select id="cocurricular_session_id" name="cocurricular_session_id" :disabled="! $editable">
+                            <option value="">-- Pilih Sesi Kokurikuler --</option>
+                            @foreach (($cocurricularSessions ?? collect()) as $cs)
+                                <option value="{{ $cs->id }}" @selected(old('cocurricular_session_id', $journal?->cocurricular_session_id) == $cs->id)>
+                                    {{ $cs->date->format('d/m/Y') }} ({{ substr((string) $cs->starts_at, 0, 5) }}–{{ substr((string) $cs->ends_at, 0, 5) }}) · {{ $cs->title }}{{ $cs->status === 'cancelled' ? ' [DIBATALKAN]' : '' }}
+                                </option>
+                            @endforeach
+                        </x-select>
+                    </x-field>
+                </div>
+
+                <x-field label="Materi / Topik Pembelajaran" for="topic" name="topic" :optional="$isActivityInitial" :required="$editable && ! $isActivityInitial">
                     <x-input id="topic" name="topic" value="{{ old('topic', $journal?->topic) }}" :disabled="! $editable" placeholder="Materi pokok yang diajarkan" />
                 </x-field>
 
-                <x-field label="Uraian Kegiatan Pembelajaran" for="activity" name="activity" :required="$editable">
+                <x-field label="Uraian Kegiatan Pembelajaran" for="activity" name="activity" :optional="$isActivityInitial" :required="$editable && ! $isActivityInitial">
                     <x-textarea id="activity" name="activity" rows="4" :disabled="! $editable" placeholder="Uraikan kegiatan pembelajaran yang berlangsung...">{{ old('activity', $journal?->activity) }}</x-textarea>
                 </x-field>
 
@@ -141,7 +168,7 @@
         </x-card>
 
         @if ($editable)
-            <div class="sticky bottom-16 md:bottom-0 z-20 rounded-[14px] border border-n-200 bg-surface/95 backdrop-blur-sm px-4 py-3.5 shadow-[var(--shadow-elevated)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="sticky bottom-16 md:bottom-0 z-20 rounded-[var(--radius-card)] border border-n-200 bg-surface/95 backdrop-blur-sm px-4 py-3.5 shadow-[var(--shadow-elevated)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-center gap-2 text-sm text-n-600">
                     <x-icon name="save" class="size-4.5 text-n-600 shrink-0" />
                     <span data-autosave-status>{{ $journal ? 'Simpan perubahan draf terlebih dahulu sebelum mengesahkan' : 'Simpan draf untuk memunculkan tombol pengesahan' }}</span>
@@ -157,7 +184,7 @@
                             onclick="openConfirmModal({
                                 formId: 'sign-journal-form',
                                 title: '{{ $journal->status === 'returned' ? 'Konfirmasi Sahkan Ulang Jurnal' : 'Konfirmasi Pengesahan Jurnal' }}',
-                                summary: '{{ $displayClass?->name }} — {{ $displaySubject?->name }} ({{ $date->format('d M Y') }})',
+                                summary: '{{ $displayClass?->name }} — {{ $displaySubject?->name }} ({{ $date->translatedFormat('d M Y') }})',
                                 message: 'Setelah disahkan, jurnal terkunci dan diteruskan ke antrean validasi Waka Kurikulum / Kepala Sekolah.',
                                 submitLabel: '{{ $journal->status === 'returned' ? 'Ya, Sahkan Ulang' : 'Ya, Sahkan Jurnal' }}',
                                 variant: 'brand',
@@ -236,8 +263,8 @@
 
     {{-- Banner Tervalidasi & Terkunci (non-pemilik koreksi) --}}
     @if ($journal && $journal->status === 'validated' && ! ($canRequestCorrection ?? false))
-        <x-alert variant="ok" icon="check-double" title="Jurnal Tervalidasi &amp; Terkunci" class="mb-6">
-            Telah divalidasi oleh <strong>{{ $journal->validator?->name ?? 'Waka Kurikulum / Kepala Sekolah' }}</strong> pada {{ $journal->validated_at?->format('d M Y H:i') }}.
+        <x-alert variant="ok" icon="check-double" title="Jurnal Tervalidasi & Terkunci" class="mb-6">
+            Telah divalidasi oleh <strong>{{ $journal->validator?->name ?? 'Waka Kurikulum / Kepala Sekolah' }}</strong> pada {{ $journal->validated_at?->translatedFormat('d M Y H:i') }}.
             @if ($journal->validation_note)
                 <div class="mt-1.5 font-semibold">Catatan: "{{ $journal->validation_note }}"</div>
             @endif
@@ -251,7 +278,7 @@
             <div class="space-y-4">
                 @if ($journal->status === 'validated')
                     <p class="text-sm text-n-700">
-                        Divalidasi oleh <strong>{{ $journal->validator?->name }}</strong> pada {{ $journal->validated_at?->format('d M Y H:i') }}.
+                        Divalidasi oleh <strong>{{ $journal->validator?->name }}</strong> pada {{ $journal->validated_at?->translatedFormat('d M Y H:i') }}.
                     </p>
                 @endif
 
@@ -293,9 +320,13 @@
     (function () {
         const sessionSelect = document.getElementById('session_status');
         const absenceWrap = document.getElementById('absence-reason-wrap');
-        if (sessionSelect && absenceWrap) {
+        const cocurWrap = document.getElementById('cocurricular-session-wrap');
+        const sessionRules = @json($sessionClientRules);
+        if (sessionSelect) {
             const sync = () => {
-                absenceWrap.classList.toggle('hidden', sessionSelect.value !== 'teacher_absent');
+                const rule = sessionRules[sessionSelect.value] || {};
+                if (absenceWrap) absenceWrap.classList.toggle('hidden', !rule.requires_reason);
+                if (cocurWrap) cocurWrap.classList.toggle('hidden', !rule.requires_session_link);
             };
             sessionSelect.addEventListener('change', sync);
             sync();

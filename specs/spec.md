@@ -1,28 +1,29 @@
 # System Specification (`specify`): SIMPJ — Repository Jurnal Pembelajaran SMKN 4
 
-**Status Dokumen:** Canonical Baseline (Selaras dengan Implementasi Kode Saat Ini)  
-**Tanggal Pembaruan:** 2026-12-09  
+**Status Dokumen:** Canonical Baseline + Addendum v1.2 (Perwalian, Kokurikuler & Status `class_activity`)  
+**Tanggal Pembaruan:** 2026-12-16  
 **Target Skala:** ~36 Rombongan Belajar, ~75 Guru Pengajar
 
 ---
 
 ## 1. Ringkasan Produk & Batas Cakupan
 
-SIMPJ SMKN 4 berfungsi sebagai **repositori arsip jurnal pembelajaran harian guru** dan **dashboard pemantauan kinerja pengajaran**. Saat memulai sesi pembelajaran di kelas/bengkel/laboratorium, guru mencatat pelaksanaan pembelajaran pada form jurnal (baik merujuk pada jadwal blok sementara maupun membuat jurnal mandiri), lalu mengesahkannya untuk divalidasi oleh Waka Kurikulum atau Kepala Sekolah.
+SIMPJ SMKN 4 berfungsi sebagai **repositori arsip jurnal pembelajaran harian guru** dan **dashboard pemantauan kinerja pengajaran**. Saat memulai sesi pembelajaran di kelas/bengkel/laboratorium, guru mencatat pelaksanaan pembelajaran pada form jurnal (baik merujuk pada jadwal blok sementara maupun membuat jurnal mandiri), lalu mengesahkannya untuk divalidasi oleh Waka Kurikulum atau Kepala Sekolah. Aplikasi juga mencatat **jurnal perwalian** (berulang 2 mingguan oleh guru wali rombel) dan **jurnal kokurikuler** (oleh fasilitator utama sesi kegiatan) dengan alur pengesahan, validasi, dan koreksi yang sama.
 
 ### 1.1 Di Dalam Cakupan (*In Scope*)
 - Autentikasi staf aktif (`users.is_active = true`) dan pencatatan waktu login terakhir.
-- Pengelolaan struktur akademik oleh Admin: Tahun Ajaran, Semester, Program Keahlian (Jurusan), Hari Non-Efektif (Libur/Ujian/Kegiatan), Data Guru, Rombongan Belajar, Mata Pelajaran, Jadwal Blok (sebagai acuan sementara), Akun & Peran, serta Import Excel berbasis *staging preview*.
-- Pembuatan, penyimpanan draf, dan pengesahan (*Sah*) jurnal pembelajaran oleh Guru dengan identitas pelaksana terkunci ke akun guru yang login.
-- Pemantauan arsip jurnal, antrean validasi/pengembalian jurnal, dan dashboard KPI oleh Waka Kurikulum & Kepala Sekolah.
-- Rekapitulasi **Monitoring Kinerja Guru** per rentang tanggal beserta fitur **Export Excel 2-sheet (`.xlsx`)** khusus Waka Kurikulum.
-- Alur **Ajukan Koreksi** oleh guru pembuat jurnal atas jurnal yang sudah terkunci (`signed`/`validated`) kepada Waka Kurikulum.
+- Pengelolaan struktur akademik oleh Admin: Tahun Ajaran, Semester, Program Keahlian (Jurusan), Hari Non-Efektif (Libur/Ujian/Kegiatan), Data Guru, Rombongan Belajar (termasuk atribut `homeroom_teacher_id`), Mata Pelajaran, Jadwal Blok (pelajaran & perwalian 2-mingguan), Akun & Peran, serta Import Excel berbasis *staging preview*.
+- Pembuatan, penyimpanan draf, dan pengesahan (*Sah*) jurnal pembelajaran & perwalian oleh Guru dengan identitas pelaksana terkunci ke akun guru yang login, termasuk status sesi terpusat (`SessionStatus`) `class_activity` untuk pelajaran yang tergeser kegiatan kokurikuler.
+- Perencanaan & pencatatan **Jurnal Kokurikuler** langsung oleh `guru` (masing-masing **Guru Wali Kelas** atau **Pendamping / Fasilitator** membuat & mengisi 1 jurnal miliknya dengan acuan Master Kegiatan Kokurikuler dari Admin atau judul mandiri), sementara `waka_kurikulum` & `kepsek` memantau dan memvalidasi melalui kontrak `Signable`.
+- Pemantauan arsip jurnal, antrean validasi/pengembalian jurnal lintas tipe dokumen (`Pelajaran`, `Perwalian`, `Kokurikuler`), dan dashboard KPI oleh Waka Kurikulum & Kepala Sekolah.
+- Rekapitulasi **Monitoring Kinerja Guru** (`kind = pelajaran`), **Monitoring Perwalian**, dan **Monitoring Kokurikuler** beserta **Export Excel (`.xlsx`)** terpisah khusus Waka Kurikulum.
+- Alur **Ajukan Koreksi** oleh guru/fasilitator pemilik jurnal atas jurnal yang sudah terkunci (`signed`/`validated`) kepada Waka Kurikulum.
 - Audit log pengesahan nir-ubah (`signoff_logs` dengan hash SHA-256) dan jejak perubahan data (`activity_log`).
 
 ### 1.2 Di Luar Cakupan (*Out of Scope*)
-- Absensi harian siswa, rekap kehadiran siswa, dan cek silang mingguan wali kelas (telah dihapus permanen).
-- Master data siswa (`students`) dan import Excel siswa.
-- Peran `wali_kelas` maupun akun siswa.
+- Absensi harian siswa, rekap kehadiran siswa, dan cek silang mingguan (telah dihapus permanen).
+- Master data siswa (`students`) dan import Excel siswa (peserta kokurikuler berupa rombel, bukan siswa).
+- Peran `wali_kelas` maupun `fasilitator` sebagai role pengguna terpisah, serta akun siswa (`guru` wali rombel dan fasilitator tetap memakai peran `guru`).
 
 ---
 
@@ -153,6 +154,10 @@ stateDiagram-v2
   - `POST /corrections/{correctionRequest}/decide` (`role:waka_kurikulum`)
 - **Audit Log:** `GET /logs` (`role:waka_kurikulum|kepsek|admin`)
 - **Administrasi Master & Import (`/admin/*`, `role:admin`):** `/admin/academic` (+ sub-aksi tahun ajaran, semester, program, hari libur), `/admin/teachers`, `/admin/class-groups`, `/admin/subjects`, `/admin/schedules`, `/admin/users`, `/admin/imports` (+ `template/{type}`, `upload`, `{importBatch}`, `confirm`, `cancel`).
+- **Rute Kokurikuler & Pemantauan Addendum v1.2:**
+  - `GET /cocurricular` (`role:guru|waka_kurikulum|kepsek`), `GET /cocurricular/create`, `POST /cocurricular`, `PUT /cocurricular/journals/{journal}`, `POST /cocurricular/journals/{journal}/sign` (`role:guru` — guru wali kelas / pendamping), `GET /cocurricular/journals/{journal}` & `GET /cocurricular/{session}` (`role:guru|waka_kurikulum|kepsek`), serta `POST /cocurricular/journals/{journal}/validate` (`role:waka_kurikulum|kepsek`).
+  - `GET /admin/cocurricular-activities` (+ `POST`, `PUT`, `DELETE`, `role:admin`) untuk Master Data Kegiatan Kokurikuler.
+  - `GET /monitoring/perwalian`, `GET /monitoring/cocurricular` (`role:waka_kurikulum|kepsek`), serta export `.xlsx` (`/monitoring/perwalian/export`, `/monitoring/cocurricular/export`) khusus `role:waka_kurikulum`.
 
 ---
 
@@ -162,3 +167,14 @@ stateDiagram-v2
 2. **Auditabilitas Penuh:** 100% jurnal berstatus `signed`, `validated`, atau `returned` memiliki jejak `signoff_logs` dengan hash SHA-256 yang tidak dapat dimodifikasi/dihapus dari Eloquent.
 3. **Akurasi Monitoring:** Perhitungan target jadwal guru pada `/monitoring/teachers` dan file export `.xlsx` secara konsisten mengabaikan hari akhir pekan dan seluruh tanggal di tabel `holidays`.
 4. **Keamanan Data Master:** Konfirmasi import Excel dengan campuran baris valid dan error hanya menulis baris valid tanpa menghapus satu pun baris eksisting yang tidak ada di file.
+
+---
+
+## 8. Ekstensi Addendum v1.2 (Perwalian, Kokurikuler & `SessionStatus`)
+
+1. **Kontrak Polimorfik `App\Contracts\Signable` & `App\Support\SessionStatus`:**
+   - `SignoffService`, antrean validasi, `CorrectionRequestService`, dan filter `document_type` di `/logs` mendukung `teacher_journal` dan `cocurricular_journal`.
+   - Aturan perilaku `session_status` (`held`, `replaced`, `teacher_absent`, `class_activity`) dipusatkan di `config/simpj.php` dan `App\Support\SessionStatus`.
+2. **Perwalian (`F-12`):** `class_groups.homeroom_teacher_id`, `schedules.kind` (`pelajaran`/`perwalian`), `recurrence_weeks` (1/2), `anchor_date`, `replaces_schedule_id`, fungsi `Schedule::occursOn(date)`, bentrok sadar-pekan di `ScheduleConflictService`, dan `teacher_journals.kind`.
+3. **Kokurikuler & Status Kegiatan (`F-13`, `F-14`, `F-15`):** `teacher_journals.cocurricular_session_id` + status `class_activity` (wajib tautan sesi, tanpa materi/uraian, dikecualikan dari target KPI 1–4); tabel `cocurricular_sessions`, `cocurricular_session_class_groups`, `cocurricular_session_facilitators`, `cocurricular_journals`.
+4. **Pemantauan Terpisah (`F-16`):** KPI 1–4 & `/monitoring/teachers` hanya menghitung `kind = pelajaran` (dan export lama hanya menambah 1 kolom `Kelas Kegiatan` di akhir Sheet 1 & 2); `/monitoring/perwalian` dan `/monitoring/cocurricular` memantau perwalian dan kokurikuler secara terpisah.

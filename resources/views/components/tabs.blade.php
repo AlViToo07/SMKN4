@@ -3,7 +3,7 @@
     'active' => null,
 ])
 
-<nav aria-label="Navigasi tab" {{ $attributes->merge(['class' => 'inline-flex flex-wrap items-center gap-1.5 rounded-[12px] bg-n-100 p-1.5']) }}>
+<nav aria-label="Navigasi tab" {{ $attributes->merge(['class' => 'inline-flex flex-wrap items-center gap-1.5 rounded-[var(--radius-card)] border border-n-200 bg-n-50 p-1.5']) }}>
     @foreach ($items as $item)
         @php
             $isActive = $active !== null

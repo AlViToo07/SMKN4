@@ -28,7 +28,7 @@
         }
         $width = max(0, min($numericRate, 100));
     @endphp
-    <div {{ $attributes->merge(['class' => 'flex items-center gap-3 num-tabular min-w-[185px]']) }}>
+    <div {{ $attributes->merge(['class' => 'flex items-center gap-2.5 num-tabular min-w-[150px]']) }}>
         <div class="flex-1 h-2.5 rounded-full bg-n-100 overflow-hidden" aria-hidden="true">
             <div class="ui-bar-fill h-full rounded-full {{ $barClass }}" style="width: {{ $width }}%"></div>
         </div>

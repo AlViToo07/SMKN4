@@ -6,14 +6,14 @@
 @include('admin.partials.nav')
 
 <x-page-header
-    title="Struktur Akademik, Jurusan &amp; Hari Non-Efektif"
-    breadcrumb="Akademik &amp; Libur"
+    title="Struktur Akademik, Jurusan & Hari Non-Efektif"
+    breadcrumb="Akademik & Libur"
     subtitle="Hanya satu Tahun Ajaran dan satu Semester yang dapat berstatus Aktif secara bersamaan." />
 
 <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
     {{-- Kolom Kiri: Tahun Ajaran & Semester --}}
     <div class="space-y-6">
-        <x-card title="Tahun Ajaran &amp; Semester">
+        <x-card title="Tahun Ajaran & Semester">
             <div class="space-y-6">
                 <form method="POST" action="{{ route('admin.academic.years.store') }}" class="space-y-4">
                     @csrf
@@ -84,7 +84,7 @@
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div>
                                     <div class="font-bold text-base text-n-900">{{ $ay->name }}</div>
-                                    <div class="text-sm text-n-600 num-tabular">{{ $ay->starts_on->format('d M Y') }} – {{ $ay->ends_on->format('d M Y') }}</div>
+                                    <div class="text-sm text-n-600 num-tabular">{{ $ay->starts_on->translatedFormat('d M Y') }} – {{ $ay->ends_on->translatedFormat('d M Y') }}</div>
                                 </div>
                                 @if ($ay->is_current)
                                     <x-status-badge status="active">Tahun Aktif</x-status-badge>
@@ -96,23 +96,48 @@
                                 @endif
                             </div>
 
+                            <details class="text-sm">
+                                <summary class="inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:underline cursor-pointer">
+                                    <x-icon name="edit" class="size-4" /> Edit Rentang Tanggal Tahun Ajaran
+                                </summary>
+                                <form method="POST" action="{{ route('admin.academic.years.update', $ay) }}" class="mt-2.5 grid grid-cols-1 sm:grid-cols-4 gap-2 items-end bg-surface p-3 rounded-lg border border-n-200">
+                                    @csrf @method('PUT')
+                                    <x-input name="name" value="{{ $ay->name }}" required aria-label="Nama tahun ajaran" />
+                                    <x-input type="date" name="starts_on" value="{{ $ay->starts_on->toDateString() }}" required aria-label="Tanggal mulai" />
+                                    <x-input type="date" name="ends_on" value="{{ $ay->ends_on->toDateString() }}" required aria-label="Tanggal selesai" />
+                                    <x-button type="submit" size="sm" variant="secondary">Simpan</x-button>
+                                </form>
+                            </details>
+
                             <div class="space-y-2.5 pl-3.5 border-l-2 border-n-300">
                                 @forelse ($ay->semesters as $sem)
-                                    <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-                                        <div class="num-tabular">
-                                            <span class="font-semibold text-n-900">Semester {{ $sem->name }}</span>
-                                            <span class="text-n-600">({{ $sem->starts_on->format('d M Y') }} – {{ $sem->ends_on->format('d M Y') }})</span>
+                                    <div class="space-y-1.5">
+                                        <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                                            <div class="num-tabular">
+                                                <span class="font-semibold text-n-900">Semester {{ $sem->name }}</span>
+                                                <span class="text-n-600">({{ $sem->starts_on->translatedFormat('d M Y') }} – {{ $sem->ends_on->translatedFormat('d M Y') }})</span>
+                                            </div>
+                                            @if ($sem->is_current)
+                                                <x-status-badge tone="brand" icon="check-circle">Semester Aktif</x-status-badge>
+                                            @else
+                                                <form method="POST" action="{{ route('admin.academic.semesters.current', $sem) }}">
+                                                    @csrf
+                                                    <button type="submit" class="min-h-10 px-3 py-1.5 rounded-lg border border-n-300 bg-surface text-sm font-semibold text-brand-700 hover:bg-brand-50 cursor-pointer">
+                                                        Aktifkan
+                                                    </button>
+                                                </form>
+                                            @endif
                                         </div>
-                                        @if ($sem->is_current)
-                                            <x-status-badge tone="brand" icon="check-circle">Semester Aktif</x-status-badge>
-                                        @else
-                                            <form method="POST" action="{{ route('admin.academic.semesters.current', $sem) }}">
-                                                @csrf
-                                                <button type="submit" class="min-h-10 px-3 py-1.5 rounded-lg border border-n-300 bg-surface text-sm font-semibold text-brand-700 hover:bg-brand-50 cursor-pointer">
-                                                    Aktifkan
-                                                </button>
+                                        <details class="text-xs">
+                                            <summary class="text-n-600 hover:text-brand-700 cursor-pointer font-medium">Ubah tanggal semester</summary>
+                                            <form method="POST" action="{{ route('admin.academic.semesters.update', $sem) }}" class="mt-1.5 flex flex-wrap items-center gap-2">
+                                                @csrf @method('PUT')
+                                                <x-input type="date" name="starts_on" value="{{ $sem->starts_on->toDateString() }}" class="!w-auto" required />
+                                                <span class="text-n-600">s/d</span>
+                                                <x-input type="date" name="ends_on" value="{{ $sem->ends_on->toDateString() }}" class="!w-auto" required />
+                                                <x-button type="submit" size="sm" variant="secondary">Simpan</x-button>
                                             </form>
-                                        @endif
+                                        </details>
                                     </div>
                                 @empty
                                     <div class="text-sm text-n-600">Belum ada semester pada tahun ajaran ini.</div>
@@ -171,9 +196,40 @@
                     <x-empty-state icon="db" title="Belum ada program keahlian" />
                 @endforelse
             </div>
+
+            @if (($trashedPrograms ?? collect())->isNotEmpty())
+                <details class="mt-4 pt-3 border-t border-n-200">
+                    <summary class="text-sm font-semibold text-n-700 cursor-pointer hover:text-brand-700">
+                        Arsip Jurusan Dinonaktifkan ({{ $trashedPrograms->count() }}) — Pulihkan
+                    </summary>
+                    <div class="mt-2.5 divide-y divide-n-200 text-sm">
+                        @foreach ($trashedPrograms as $tp)
+                            <div class="py-2 flex items-center justify-between gap-3">
+                                <span class="text-n-700"><strong class="font-mono">{{ $tp->code }}</strong> — {{ $tp->name }}</span>
+                                <form method="POST" action="{{ route('admin.academic.programs.restore', $tp->id) }}">
+                                    @csrf
+                                    <x-button type="submit" size="sm" variant="secondary" icon="undo">Pulihkan</x-button>
+                                </form>
+                            </div>
+                        @endforeach
+                    </div>
+                </details>
+            @endif
         </x-card>
 
         <x-card title="Hari Non-Efektif (Libur / Ujian / Kegiatan)" subtitle="Tanggal yang dicatat di sini dikecualikan dari target kinerja guru.">
+            <form method="GET" action="{{ route('admin.academic.index') }}" class="flex flex-wrap items-center gap-2 mb-4 pb-3 border-b border-n-200">
+                <label for="hol-filter-sem" class="text-sm font-semibold text-n-700">Filter Semester:</label>
+                <x-select id="hol-filter-sem" name="holiday_semester_id" class="!w-auto">
+                    <option value="">-- Semua Semester --</option>
+                    @foreach ($semesters as $sem)
+                        <option value="{{ $sem->id }}" @selected((string) ($holidaySemesterId ?? '') === (string) $sem->id)>
+                            {{ $sem->academicYear->name }} - {{ $sem->name }}
+                        </option>
+                    @endforeach
+                </x-select>
+                <x-button type="submit" size="sm" variant="secondary" icon="filter">Filter</x-button>
+            </form>
             <form method="POST" action="{{ route('admin.academic.holidays.store') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
                 @csrf
                 <x-field label="Semester" for="hol-sem" name="semester_id" :required="true">
@@ -212,7 +268,7 @@
                     @php($hTone = $h->type === 'libur' ? 'danger' : ($h->type === 'ujian' ? 'info' : 'warn'))
                     <div class="py-3 flex items-center justify-between gap-3">
                         <div class="flex flex-wrap items-center gap-2 min-w-0">
-                            <span class="font-semibold text-n-900 num-tabular">{{ $h->date->format('d M Y') }}</span>
+                            <span class="font-semibold text-n-900 num-tabular">{{ $h->date->translatedFormat('d M Y') }}</span>
                             <x-status-badge :tone="$hTone">{{ ucfirst($h->type) }}</x-status-badge>
                             <span class="text-n-700 truncate">{{ $h->note ?: '—' }}</span>
                         </div>
@@ -220,7 +276,7 @@
                             onclick="openConfirmModal({
                                 formId: 'del-hol-{{ $h->id }}',
                                 title: 'Hapus Hari Non-Efektif',
-                                summary: '{{ $h->date->format('d M Y') }} ({{ ucfirst($h->type) }})',
+                                summary: '{{ $h->date->translatedFormat('d M Y') }} ({{ ucfirst($h->type) }})',
                                 message: 'Tanggal ini akan kembali dihitung sebagai hari efektif KBM.',
                                 submitLabel: 'Ya, Hapus',
                                 variant: 'danger',
@@ -236,6 +292,9 @@
                 @empty
                     <x-empty-state icon="calendar" title="Belum ada daftar hari non-efektif" />
                 @endforelse
+            </div>
+            <div class="mt-3">
+                <x-pagination :paginator="$holidays" />
             </div>
         </x-card>
     </div>

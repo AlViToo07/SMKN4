@@ -1,6 +1,6 @@
-{{-- Pratinjau Internal Design System SIMPJ v2 (usia 30-45, kontras tinggi, teks >= 14px, tanpa CDN) --}}
+{{-- Pratinjau Internal Design System DigiKBM (usia 30-45, kontras tinggi, teks >= 14px, tanpa CDN) --}}
 <div class="max-w-5xl mx-auto p-6 space-y-8 bg-page text-n-900">
-    <x-page-header title="Pratinjau Design System SIMPJ SMKN 4" subtitle="Keterbacaan tinggi, warna teal-biru tua & aksen hangat, target sentuh lega, dan animasi halus." breadcrumb="Design System">
+    <x-page-header title="Pratinjau Design System DigiKBM" subtitle="Keterbacaan tinggi, warna teal-biru tua & aksen hangat, target sentuh lega, dan animasi halus." breadcrumb="Design System">
         <x-slot:actions>
             <x-button variant="secondary" icon="download">Sekunder</x-button>
             <x-button variant="primary" icon="plus">Aksi Utama</x-button>
@@ -37,7 +37,7 @@
         </div>
     </x-card>
 
-    <x-card title="Field Terkunci, Indikator Kinerja &amp; Skeleton Loading">
+    <x-card title="Field Terkunci, Indikator Kinerja & Skeleton Loading">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <x-locked-teacher :teacher="(object) ['name' => 'Budi Santoso, S.Pd', 'employee_no' => '198501012010011001']" :isSelf="true" />
             <div class="space-y-3">

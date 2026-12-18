@@ -3,11 +3,14 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Halaman Tidak Ditemukan (404) — SIMPJ SMKN 4</title>
+    <title>Halaman Tidak Ditemukan (404) — DigiKBM</title>
     <script>
         try {
             if (localStorage.getItem('simpj_text_scale') === 'large') {
                 document.documentElement.classList.add('text-scale-large');
+            }
+            if (localStorage.getItem('simpj_theme') === 'dark') {
+                document.documentElement.classList.add('dark');
             }
         } catch (e) {}
     </script>

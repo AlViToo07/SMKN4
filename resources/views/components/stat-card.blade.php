@@ -18,9 +18,9 @@
     $iconClass = $iconTones[$tone] ?? $iconTones['brand'];
 @endphp
 
-<div {{ $attributes->merge(['class' => 'ui-fade-in card-interactive bg-surface border border-n-200 rounded-[14px] p-5 shadow-[var(--shadow-card)] flex flex-col justify-between gap-3']) }}>
+<div {{ $attributes->merge(['class' => 'ui-fade-in card-interactive bg-surface border border-n-200 rounded-[var(--radius-card)] p-5 shadow-[var(--shadow-card)] flex flex-col justify-between gap-3']) }}>
     <div class="flex items-start justify-between gap-3">
-        <div class="text-[2rem] sm:text-[2.25rem] font-bold text-n-900 num-tabular leading-none tracking-tight">{{ $value }}</div>
+        <div class="font-display text-[2rem] sm:text-[2.25rem] font-bold text-brand-800 num-tabular leading-none tracking-tight">{{ $value }}</div>
         @if ($icon)
             <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] {{ $iconClass }}">
                 <x-icon :name="$icon" class="size-5" />
